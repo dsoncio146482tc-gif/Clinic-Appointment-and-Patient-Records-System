@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using ClinicSystem.UI.Controls;
@@ -45,22 +46,21 @@ namespace ClinicSystem.UI.Theme
                 else if (c is Label) StyleLabel((Label)c);
                 else if (c is TextBox)
                 {
-                    c.Font = AppTheme.Body;
-                    c.BackColor = AppTheme.Card;
-                    c.ForeColor = AppTheme.TextMain;
-                    ((TextBox)c).BorderStyle = BorderStyle.FixedSingle;
-                    if (((TextBox)c).ReadOnly) c.BackColor = AppTheme.RowAlt;
+                    StyleTextBox((TextBox)c);
                 }
                 else if (c is ComboBox)
                 {
-                    c.Font = AppTheme.Body;
-                    c.BackColor = AppTheme.Card;
-                    c.ForeColor = AppTheme.TextMain;
-                    ((ComboBox)c).FlatStyle = FlatStyle.Flat;
+                    StyleComboBox((ComboBox)c);
                 }
                 else if (c is DateTimePicker)
                 {
                     c.Font = AppTheme.Body;
+                    c.ForeColor = AppTheme.TextMain;
+                }
+                else if (c is NumericUpDown || c is ListBox)
+                {
+                    c.Font = AppTheme.Body;
+                    c.BackColor = AppTheme.Card;
                     c.ForeColor = AppTheme.TextMain;
                 }
 
@@ -106,6 +106,7 @@ namespace ClinicSystem.UI.Theme
                 b.BackColor = AppTheme.Danger;
                 b.ForeColor = Color.White;
                 b.FlatAppearance.BorderSize = 0;
+                b.FlatAppearance.MouseOverBackColor = AppTheme.DangerDark;
             }
             else
             {
@@ -115,6 +116,42 @@ namespace ClinicSystem.UI.Theme
                 b.FlatAppearance.BorderColor = AppTheme.Border;
                 b.FlatAppearance.MouseOverBackColor = AppTheme.InfoLight;
             }
+        }
+
+        private static void StyleTextBox(TextBox textBox)
+        {
+            textBox.Font = AppTheme.Body;
+            textBox.ForeColor = AppTheme.TextMain;
+            textBox.BorderStyle = BorderStyle.FixedSingle;
+            textBox.BackColor = textBox.ReadOnly ? AppTheme.RowAlt : AppTheme.Card;
+            textBox.Enter += StandardInput_Enter;
+            textBox.Leave += StandardInput_Leave;
+        }
+
+        private static void StyleComboBox(ComboBox comboBox)
+        {
+            comboBox.Font = AppTheme.Body;
+            comboBox.BackColor = AppTheme.Card;
+            comboBox.ForeColor = AppTheme.TextMain;
+            comboBox.FlatStyle = FlatStyle.Flat;
+            comboBox.Enter += StandardInput_Enter;
+            comboBox.Leave += StandardInput_Leave;
+        }
+
+        private static void StandardInput_Enter(object sender, EventArgs e)
+        {
+            Control control = (Control)sender;
+            if (control.Enabled && !(control is TextBox && ((TextBox)control).ReadOnly))
+                control.BackColor = AppTheme.InfoLight;
+        }
+
+        private static void StandardInput_Leave(object sender, EventArgs e)
+        {
+            Control control = (Control)sender;
+            if (control is TextBox && ((TextBox)control).ReadOnly)
+                control.BackColor = AppTheme.RowAlt;
+            else
+                control.BackColor = AppTheme.Card;
         }
 
         /// <summary>Modern flat table: navy header, light row lines, soft selection.</summary>
@@ -130,14 +167,14 @@ namespace ClinicSystem.UI.Theme
 
             d.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
             d.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            d.ColumnHeadersHeight = 38;
+            d.ColumnHeadersHeight = AppTheme.GridHeaderHeight;
             d.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.Primary;
             d.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
             d.ColumnHeadersDefaultCellStyle.Font = AppTheme.BodyBold;
             d.ColumnHeadersDefaultCellStyle.SelectionBackColor = AppTheme.Primary;
             d.ColumnHeadersDefaultCellStyle.Padding = new Padding(6, 0, 0, 0);
 
-            d.RowTemplate.Height = 34;
+            d.RowTemplate.Height = AppTheme.GridRowHeight;
             d.DefaultCellStyle.Font = AppTheme.Body;
             d.DefaultCellStyle.ForeColor = AppTheme.TextMain;
             d.DefaultCellStyle.BackColor = AppTheme.Card;

@@ -52,5 +52,9 @@ namespace ClinicSystem.UI.Theme
         public const int TopBarHeight = 72;
         public const int CardRadius   = 12;
         public const int ControlRadius = 8;
+        public const int ControlHeight = 38;
+        public const int GridHeaderHeight = 38;
+        public const int GridRowHeight = 34;
+        public const int FormPadding = 24;
     }
 }

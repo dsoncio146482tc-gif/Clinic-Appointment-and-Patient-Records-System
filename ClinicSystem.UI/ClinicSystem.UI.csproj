@@ -207,6 +207,15 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Forms\frmBookAppointment.resx">
+      <DependentUpon>frmBookAppointment.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmCancelAppointment.resx">
+      <DependentUpon>frmCancelAppointment.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmMain.resx">
+      <DependentUpon>frmMain.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Pages\ucAppointments.resx">
       <DependentUpon>ucAppointments.cs</DependentUpon>
     </EmbeddedResource>

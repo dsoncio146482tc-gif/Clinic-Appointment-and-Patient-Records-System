@@ -20,9 +20,6 @@ namespace ClinicSystem.UI.Forms
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblSubtitle = new System.Windows.Forms.Label();
             this.cardDetails = new ClinicSystem.UI.Controls.RoundedPanel();
-            this.cardSlots = new ClinicSystem.UI.Controls.RoundedPanel();
-            this.btnCancel = new ClinicSystem.UI.Controls.ModernButton();
-            this.btnConfirm = new ClinicSystem.UI.Controls.ModernButton();
             this.lblDetailsTitle = new System.Windows.Forms.Label();
             this.lblPatient = new System.Windows.Forms.Label();
             this.cmbPatient = new System.Windows.Forms.ComboBox();
@@ -36,11 +33,14 @@ namespace ClinicSystem.UI.Forms
             this.lblDurationCap = new System.Windows.Forms.Label();
             this.lblDurationVal = new System.Windows.Forms.Label();
             this.txtRequestContact = new System.Windows.Forms.TextBox();
+            this.cardSlots = new ClinicSystem.UI.Controls.RoundedPanel();
             this.lblSlotsTitle = new System.Windows.Forms.Label();
             this.lblSlotHint = new System.Windows.Forms.Label();
             this.flpSlots = new System.Windows.Forms.FlowLayoutPanel();
             this.lblReason = new System.Windows.Forms.Label();
             this.txtReason = new System.Windows.Forms.TextBox();
+            this.btnCancel = new ClinicSystem.UI.Controls.ModernButton();
+            this.btnConfirm = new ClinicSystem.UI.Controls.ModernButton();
             this.cardDetails.SuspendLayout();
             this.cardSlots.SuspendLayout();
             this.SuspendLayout();
@@ -50,26 +50,25 @@ namespace ClinicSystem.UI.Forms
             this.lblTitle.AutoSize = true;
             this.lblTitle.Location = new System.Drawing.Point(24, 16);
             this.lblTitle.Name = "lblTitle";
+            this.lblTitle.Size = new System.Drawing.Size(112, 16);
             this.lblTitle.TabIndex = 0;
-            this.lblTitle.Text = "New Appointment";
             this.lblTitle.Tag = "title";
+            this.lblTitle.Text = "New Appointment";
             // 
             // lblSubtitle
             // 
             this.lblSubtitle.AutoSize = true;
             this.lblSubtitle.Location = new System.Drawing.Point(26, 50);
             this.lblSubtitle.Name = "lblSubtitle";
+            this.lblSubtitle.Size = new System.Drawing.Size(353, 16);
             this.lblSubtitle.TabIndex = 1;
-            this.lblSubtitle.Text = "Choose the patient, provider and date, then pick a free slot.";
             this.lblSubtitle.Tag = "muted";
+            this.lblSubtitle.Text = "Choose the patient, provider and date, then pick a free slot.";
             // 
             // cardDetails
             // 
-            this.cardDetails.Padding = new System.Windows.Forms.Padding(16, 16, 16, 16);
-            this.cardDetails.Location = new System.Drawing.Point(24, 84);
-            this.cardDetails.Name = "cardDetails";
-            this.cardDetails.Size = new System.Drawing.Size(360, 380);
-            this.cardDetails.TabIndex = 2;
+            this.cardDetails.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
+            this.cardDetails.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
             this.cardDetails.Controls.Add(this.lblDetailsTitle);
             this.cardDetails.Controls.Add(this.lblPatient);
             this.cardDetails.Controls.Add(this.cmbPatient);
@@ -83,56 +82,31 @@ namespace ClinicSystem.UI.Forms
             this.cardDetails.Controls.Add(this.lblDurationCap);
             this.cardDetails.Controls.Add(this.lblDurationVal);
             this.cardDetails.Controls.Add(this.txtRequestContact);
-            // 
-            // cardSlots
-            // 
-            this.cardSlots.Padding = new System.Windows.Forms.Padding(16, 16, 16, 16);
-            this.cardSlots.Location = new System.Drawing.Point(400, 84);
-            this.cardSlots.Name = "cardSlots";
-            this.cardSlots.Size = new System.Drawing.Size(356, 380);
-            this.cardSlots.TabIndex = 3;
-            this.cardSlots.Controls.Add(this.lblSlotsTitle);
-            this.cardSlots.Controls.Add(this.lblSlotHint);
-            this.cardSlots.Controls.Add(this.flpSlots);
-            this.cardSlots.Controls.Add(this.lblReason);
-            this.cardSlots.Controls.Add(this.txtReason);
-            // 
-            // btnCancel
-            // 
-            this.btnCancel.Kind = ClinicSystem.UI.Controls.ButtonKind.Secondary;
-            this.btnCancel.Location = new System.Drawing.Point(496, 484);
-            this.btnCancel.Name = "btnCancel";
-            this.btnCancel.Size = new System.Drawing.Size(120, 40);
-            this.btnCancel.TabIndex = 4;
-            this.btnCancel.Text = "Cancel";
-            this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
-            // 
-            // btnConfirm
-            // 
-            this.btnConfirm.Location = new System.Drawing.Point(626, 484);
-            this.btnConfirm.Name = "btnConfirm";
-            this.btnConfirm.Size = new System.Drawing.Size(130, 40);
-            this.btnConfirm.TabIndex = 5;
-            this.btnConfirm.Text = "Confirm Booking";
-            this.btnConfirm.Click += new System.EventHandler(this.btnConfirm_Click);
+            this.cardDetails.Location = new System.Drawing.Point(24, 84);
+            this.cardDetails.Name = "cardDetails";
+            this.cardDetails.Padding = new System.Windows.Forms.Padding(16);
+            this.cardDetails.Size = new System.Drawing.Size(360, 380);
+            this.cardDetails.TabIndex = 2;
             // 
             // lblDetailsTitle
             // 
             this.lblDetailsTitle.AutoSize = true;
             this.lblDetailsTitle.Location = new System.Drawing.Point(16, 14);
             this.lblDetailsTitle.Name = "lblDetailsTitle";
+            this.lblDetailsTitle.Size = new System.Drawing.Size(127, 16);
             this.lblDetailsTitle.TabIndex = 6;
-            this.lblDetailsTitle.Text = "Appointment Details";
             this.lblDetailsTitle.Tag = "cardtitle";
+            this.lblDetailsTitle.Text = "Appointment Details";
             // 
             // lblPatient
             // 
             this.lblPatient.AutoSize = true;
             this.lblPatient.Location = new System.Drawing.Point(16, 50);
             this.lblPatient.Name = "lblPatient";
+            this.lblPatient.Size = new System.Drawing.Size(56, 16);
             this.lblPatient.TabIndex = 7;
-            this.lblPatient.Text = "Patient *";
             this.lblPatient.Tag = "muted";
+            this.lblPatient.Text = "Patient *";
             // 
             // cmbPatient
             // 
@@ -143,18 +117,16 @@ namespace ClinicSystem.UI.Forms
             "P-0002  Juan Dela Cruz",
             "P-0003  Ana Reyes",
             "P-0004  Carlo Mendoza"});
-            this.cmbPatient.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.cmbPatient.Location = new System.Drawing.Point(16, 70);
             this.cmbPatient.Name = "cmbPatient";
-            this.cmbPatient.Size = new System.Drawing.Size(328, 25);
+            this.cmbPatient.Size = new System.Drawing.Size(328, 24);
             this.cmbPatient.TabIndex = 8;
             // 
             // txtRequester
             // 
-            this.txtRequester.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.txtRequester.Location = new System.Drawing.Point(16, 70);
             this.txtRequester.Name = "txtRequester";
-            this.txtRequester.Size = new System.Drawing.Size(328, 26);
+            this.txtRequester.Size = new System.Drawing.Size(328, 22);
             this.txtRequester.TabIndex = 9;
             // 
             // lblProvider
@@ -162,9 +134,10 @@ namespace ClinicSystem.UI.Forms
             this.lblProvider.AutoSize = true;
             this.lblProvider.Location = new System.Drawing.Point(16, 114);
             this.lblProvider.Name = "lblProvider";
+            this.lblProvider.Size = new System.Drawing.Size(66, 16);
             this.lblProvider.TabIndex = 10;
-            this.lblProvider.Text = "Provider *";
             this.lblProvider.Tag = "muted";
+            this.lblProvider.Text = "Provider *";
             // 
             // cmbProvider
             // 
@@ -173,10 +146,9 @@ namespace ClinicSystem.UI.Forms
             this.cmbProvider.Items.AddRange(new object[] {
             "Dr. Sample One",
             "Dr. Sample Two"});
-            this.cmbProvider.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.cmbProvider.Location = new System.Drawing.Point(16, 134);
             this.cmbProvider.Name = "cmbProvider";
-            this.cmbProvider.Size = new System.Drawing.Size(328, 25);
+            this.cmbProvider.Size = new System.Drawing.Size(328, 24);
             this.cmbProvider.TabIndex = 11;
             // 
             // lblType
@@ -184,9 +156,10 @@ namespace ClinicSystem.UI.Forms
             this.lblType.AutoSize = true;
             this.lblType.Location = new System.Drawing.Point(16, 178);
             this.lblType.Name = "lblType";
+            this.lblType.Size = new System.Drawing.Size(119, 16);
             this.lblType.TabIndex = 12;
-            this.lblType.Text = "Appointment type *";
             this.lblType.Tag = "muted";
+            this.lblType.Text = "Appointment type *";
             // 
             // cmbType
             // 
@@ -196,10 +169,9 @@ namespace ClinicSystem.UI.Forms
             "Consultation",
             "Follow-up",
             "Check-up"});
-            this.cmbType.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.cmbType.Location = new System.Drawing.Point(16, 198);
             this.cmbType.Name = "cmbType";
-            this.cmbType.Size = new System.Drawing.Size(328, 25);
+            this.cmbType.Size = new System.Drawing.Size(328, 24);
             this.cmbType.TabIndex = 13;
             // 
             // lblDate
@@ -207,17 +179,17 @@ namespace ClinicSystem.UI.Forms
             this.lblDate.AutoSize = true;
             this.lblDate.Location = new System.Drawing.Point(16, 242);
             this.lblDate.Name = "lblDate";
+            this.lblDate.Size = new System.Drawing.Size(44, 16);
             this.lblDate.TabIndex = 14;
-            this.lblDate.Text = "Date *";
             this.lblDate.Tag = "muted";
+            this.lblDate.Text = "Date *";
             // 
             // dtpDate
             // 
             this.dtpDate.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            this.dtpDate.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.dtpDate.Location = new System.Drawing.Point(16, 262);
             this.dtpDate.Name = "dtpDate";
-            this.dtpDate.Size = new System.Drawing.Size(328, 25);
+            this.dtpDate.Size = new System.Drawing.Size(328, 22);
             this.dtpDate.TabIndex = 15;
             // 
             // lblDurationCap
@@ -225,47 +197,64 @@ namespace ClinicSystem.UI.Forms
             this.lblDurationCap.AutoSize = true;
             this.lblDurationCap.Location = new System.Drawing.Point(16, 306);
             this.lblDurationCap.Name = "lblDurationCap";
+            this.lblDurationCap.Size = new System.Drawing.Size(148, 16);
             this.lblDurationCap.TabIndex = 16;
-            this.lblDurationCap.Text = "Duration and default fee";
             this.lblDurationCap.Tag = "muted";
+            this.lblDurationCap.Text = "Duration and default fee";
             // 
             // lblDurationVal
             // 
             this.lblDurationVal.AutoSize = true;
             this.lblDurationVal.Location = new System.Drawing.Point(16, 326);
             this.lblDurationVal.Name = "lblDurationVal";
+            this.lblDurationVal.Size = new System.Drawing.Size(147, 16);
             this.lblDurationVal.TabIndex = 17;
             this.lblDurationVal.Text = "30 minutes  |  default fee";
             // 
             // txtRequestContact
             // 
-            this.txtRequestContact.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.txtRequestContact.Location = new System.Drawing.Point(16, 326);
             this.txtRequestContact.Name = "txtRequestContact";
-            this.txtRequestContact.Size = new System.Drawing.Size(328, 26);
+            this.txtRequestContact.Size = new System.Drawing.Size(328, 22);
             this.txtRequestContact.TabIndex = 18;
+            // 
+            // cardSlots
+            // 
+            this.cardSlots.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
+            this.cardSlots.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
+            this.cardSlots.Controls.Add(this.lblSlotsTitle);
+            this.cardSlots.Controls.Add(this.lblSlotHint);
+            this.cardSlots.Controls.Add(this.flpSlots);
+            this.cardSlots.Controls.Add(this.lblReason);
+            this.cardSlots.Controls.Add(this.txtReason);
+            this.cardSlots.Location = new System.Drawing.Point(400, 84);
+            this.cardSlots.Name = "cardSlots";
+            this.cardSlots.Padding = new System.Windows.Forms.Padding(16);
+            this.cardSlots.Size = new System.Drawing.Size(356, 380);
+            this.cardSlots.TabIndex = 3;
             // 
             // lblSlotsTitle
             // 
             this.lblSlotsTitle.AutoSize = true;
             this.lblSlotsTitle.Location = new System.Drawing.Point(16, 14);
             this.lblSlotsTitle.Name = "lblSlotsTitle";
+            this.lblSlotsTitle.Size = new System.Drawing.Size(97, 16);
             this.lblSlotsTitle.TabIndex = 19;
-            this.lblSlotsTitle.Text = "Available Slots";
             this.lblSlotsTitle.Tag = "cardtitle";
+            this.lblSlotsTitle.Text = "Available Slots";
             // 
             // lblSlotHint
             // 
             this.lblSlotHint.AutoSize = true;
             this.lblSlotHint.Location = new System.Drawing.Point(16, 44);
             this.lblSlotHint.Name = "lblSlotHint";
+            this.lblSlotHint.Size = new System.Drawing.Size(259, 16);
             this.lblSlotHint.TabIndex = 20;
-            this.lblSlotHint.Text = "Grey slots are already booked or blocked.";
             this.lblSlotHint.Tag = "muted";
+            this.lblSlotHint.Text = "Grey slots are already booked or blocked.";
             // 
             // flpSlots
             // 
-            this.flpSlots.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.flpSlots.Location = new System.Drawing.Point(16, 72);
             this.flpSlots.Name = "flpSlots";
             this.flpSlots.Size = new System.Drawing.Size(324, 172);
@@ -276,37 +265,64 @@ namespace ClinicSystem.UI.Forms
             this.lblReason.AutoSize = true;
             this.lblReason.Location = new System.Drawing.Point(16, 262);
             this.lblReason.Name = "lblReason";
+            this.lblReason.Size = new System.Drawing.Size(99, 16);
             this.lblReason.TabIndex = 22;
-            this.lblReason.Text = "Reason for visit";
             this.lblReason.Tag = "muted";
+            this.lblReason.Text = "Reason for visit";
             // 
             // txtReason
             // 
-            this.txtReason.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
-            this.txtReason.Multiline = true;
-            this.txtReason.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.txtReason.Location = new System.Drawing.Point(16, 282);
+            this.txtReason.Multiline = true;
             this.txtReason.Name = "txtReason";
+            this.txtReason.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.txtReason.Size = new System.Drawing.Size(324, 62);
             this.txtReason.TabIndex = 23;
+            // 
+            // btnCancel
+            // 
+            this.btnCancel.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCancel.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
+            this.btnCancel.Kind = ClinicSystem.UI.Controls.ButtonKind.Secondary;
+            this.btnCancel.Location = new System.Drawing.Point(455, 484);
+            this.btnCancel.Name = "btnCancel";
+            this.btnCancel.Size = new System.Drawing.Size(120, 40);
+            this.btnCancel.TabIndex = 4;
+            this.btnCancel.Text = "Cancel";
+            this.btnCancel.UseVisualStyleBackColor = false;
+            this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
+            // 
+            // btnConfirm
+            // 
+            this.btnConfirm.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnConfirm.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnConfirm.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
+            this.btnConfirm.Location = new System.Drawing.Point(594, 484);
+            this.btnConfirm.Name = "btnConfirm";
+            this.btnConfirm.Size = new System.Drawing.Size(162, 40);
+            this.btnConfirm.TabIndex = 5;
+            this.btnConfirm.Text = "Confirm Booking";
+            this.btnConfirm.UseVisualStyleBackColor = false;
+            this.btnConfirm.Click += new System.EventHandler(this.btnConfirm_Click);
             // 
             // frmBookAppointment
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.ClientSize = new System.Drawing.Size(780, 540);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.MinimizeBox = false;
-            this.ShowInTaskbar = false;
-            this.Name = "frmBookAppointment";
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-            this.Text = "New Appointment";
             this.Controls.Add(this.lblTitle);
             this.Controls.Add(this.lblSubtitle);
             this.Controls.Add(this.cardDetails);
             this.Controls.Add(this.cardSlots);
             this.Controls.Add(this.btnCancel);
             this.Controls.Add(this.btnConfirm);
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
+            this.Name = "frmBookAppointment";
+            this.ShowInTaskbar = false;
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
+            this.Text = "New Appointment";
             this.cardDetails.ResumeLayout(false);
             this.cardDetails.PerformLayout();
             this.cardSlots.ResumeLayout(false);

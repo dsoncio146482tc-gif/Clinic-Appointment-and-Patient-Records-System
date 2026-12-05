@@ -59,19 +59,23 @@ namespace ClinicSystem.UI.Forms
             this.pnlNav.Location = new System.Drawing.Point(0, 88);
             this.pnlNav.Name = "pnlNav";
             this.pnlNav.Padding = new System.Windows.Forms.Padding(0, 4, 0, 4);
-            this.pnlNav.Size = new System.Drawing.Size(240, 560);
+            this.pnlNav.Size = new System.Drawing.Size(240, 614);
             this.pnlNav.TabIndex = 0;
             // 
             // btnLogout
             // 
             this.btnLogout.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(59)))), ((int)(((byte)(86)))));
+            this.btnLogout.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnLogout.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.btnLogout.Location = new System.Drawing.Point(0, 650);
+            this.btnLogout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLogout.Font = new System.Drawing.Font("Segoe UI", 10.2F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnLogout.Location = new System.Drawing.Point(0, 702);
             this.btnLogout.Name = "btnLogout";
             this.btnLogout.NavKey = "Logout";
             this.btnLogout.Size = new System.Drawing.Size(240, 46);
             this.btnLogout.TabIndex = 1;
             this.btnLogout.Text = "Logout";
+            this.btnLogout.UseVisualStyleBackColor = false;
             this.btnLogout.Click += new System.EventHandler(this.btnLogout_Click);
             // 
             // pnlBrand
@@ -96,18 +100,22 @@ namespace ClinicSystem.UI.Forms
             // lblClinicName
             // 
             this.lblClinicName.AutoSize = true;
+            this.lblClinicName.Font = new System.Drawing.Font("Microsoft Sans Serif", 7.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblClinicName.ForeColor = System.Drawing.SystemColors.ControlLightLight;
             this.lblClinicName.Location = new System.Drawing.Point(76, 25);
             this.lblClinicName.Name = "lblClinicName";
-            this.lblClinicName.Size = new System.Drawing.Size(106, 23);
+            this.lblClinicName.Size = new System.Drawing.Size(112, 16);
             this.lblClinicName.TabIndex = 1;
             this.lblClinicName.Text = "CareFirst Clinic";
             // 
             // lblClinicTagline
             // 
             this.lblClinicTagline.AutoSize = true;
+            this.lblClinicTagline.Font = new System.Drawing.Font("Microsoft Sans Serif", 7.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblClinicTagline.ForeColor = System.Drawing.SystemColors.ControlLightLight;
             this.lblClinicTagline.Location = new System.Drawing.Point(77, 49);
             this.lblClinicTagline.Name = "lblClinicTagline";
-            this.lblClinicTagline.Size = new System.Drawing.Size(105, 15);
+            this.lblClinicTagline.Size = new System.Drawing.Size(148, 16);
             this.lblClinicTagline.TabIndex = 2;
             this.lblClinicTagline.Text = "Appointment System";
             // 
@@ -132,6 +140,7 @@ namespace ClinicSystem.UI.Forms
             // 
             // pnlTopBar
             // 
+            this.pnlTopBar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.pnlTopBar.Controls.Add(this.lblPageTitle);
             this.pnlTopBar.Controls.Add(this.lblBreadcrumb);
             this.pnlTopBar.Controls.Add(this.txtGlobalSearch);
@@ -149,7 +158,7 @@ namespace ClinicSystem.UI.Forms
             this.lblPageTitle.AutoSize = true;
             this.lblPageTitle.Location = new System.Drawing.Point(28, 12);
             this.lblPageTitle.Name = "lblPageTitle";
-            this.lblPageTitle.Size = new System.Drawing.Size(104, 30);
+            this.lblPageTitle.Size = new System.Drawing.Size(69, 16);
             this.lblPageTitle.TabIndex = 0;
             this.lblPageTitle.Text = "Page Title";
             // 
@@ -158,13 +167,14 @@ namespace ClinicSystem.UI.Forms
             this.lblBreadcrumb.AutoSize = true;
             this.lblBreadcrumb.Location = new System.Drawing.Point(30, 44);
             this.lblBreadcrumb.Name = "lblBreadcrumb";
-            this.lblBreadcrumb.Size = new System.Drawing.Size(70, 15);
+            this.lblBreadcrumb.Size = new System.Drawing.Size(93, 16);
             this.lblBreadcrumb.TabIndex = 1;
             this.lblBreadcrumb.Text = "Home  /  Page";
             // 
             // txtGlobalSearch
             // 
             this.txtGlobalSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtGlobalSearch.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.txtGlobalSearch.Location = new System.Drawing.Point(520, 17);
             this.txtGlobalSearch.Name = "txtGlobalSearch";
             this.txtGlobalSearch.PlaceholderText = "Search patients, appointments...";
@@ -194,7 +204,7 @@ namespace ClinicSystem.UI.Forms
             // picAvatar
             // 
             this.picAvatar.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.picAvatar.Initials = "AU";
+            this.picAvatar.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(32)))), ((int)(((byte)(178)))), ((int)(((byte)(170)))));
             this.picAvatar.Location = new System.Drawing.Point(984, 16);
             this.picAvatar.Name = "picAvatar";
             this.picAvatar.Size = new System.Drawing.Size(40, 40);

@@ -21,6 +21,7 @@ namespace ClinicSystem.UI.Pages
             AutoScaleMode = AutoScaleMode.None;
             Dock = DockStyle.Fill;
             BackColor = AppTheme.Background;
+            AutoScroll = true;
             DoubleBuffered = true;
             PageTitle = "";
             PageBreadcrumb = "";
@@ -29,6 +30,8 @@ namespace ClinicSystem.UI.Pages
         /// <summary>Start every page with no highlighted table row.</summary>
         protected override void OnLoad(EventArgs e)
         {
+            BackColor = AppTheme.Background;
+            Font = AppTheme.Body;
             ClearGridSelections(this);
             base.OnLoad(e);
         }
