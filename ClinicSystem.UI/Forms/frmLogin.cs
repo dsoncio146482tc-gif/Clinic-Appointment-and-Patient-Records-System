@@ -5,10 +5,7 @@ using ClinicSystem.UI.Theme;
 
 namespace ClinicSystem.UI.Forms
 {
-    /// <summary>
-    /// Login screen (UI only). The "Sign in as" box is a demo helper so the group can show
-    /// the menus of each role; real authentication is not part of this UI work.
-    /// </summary>
+
     public partial class frmLogin : Form
     {
         public frmLogin()
@@ -34,7 +31,7 @@ namespace ClinicSystem.UI.Forms
 
         private void btnRequest_Click(object sender, EventArgs e)
         {
-            // Optional actor "Patient": request an appointment without logging in.
+       
             using (var form = new frmBookAppointment(BookingMode.Request, null))
                 form.ShowDialog(this);
         }
