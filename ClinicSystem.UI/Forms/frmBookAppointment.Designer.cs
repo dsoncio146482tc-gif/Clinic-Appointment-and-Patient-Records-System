@@ -141,7 +141,9 @@ namespace ClinicSystem.UI.Forms
             // 
             // cmbProvider
             // 
-            this.cmbProvider.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbProvider.AutoCompleteMode = System.Windows.Forms.AutoCompleteMode.SuggestAppend;
+            this.cmbProvider.AutoCompleteSource = System.Windows.Forms.AutoCompleteSource.ListItems;
+            this.cmbProvider.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDown;
             this.cmbProvider.FormattingEnabled = true;
             this.cmbProvider.Items.AddRange(new object[] {
             "Dr. Sample One",
