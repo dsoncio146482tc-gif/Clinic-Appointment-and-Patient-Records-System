@@ -43,7 +43,16 @@ namespace ClinicSystem.UI
                 Role = UserRole.Receptionist,
                 IsActive = true
             },
-            
+            new DemoAccount
+            {
+                Username = "dr.sample1",
+                // SHA-256 of "provider123" (demo only)
+                PasswordHash = "9b2c10630357580c811cc0ffa701ac91901c9075b00dd0e0c9cb240b7b27f898",
+                FullName = "Dr. Sample One",
+                Initials = "DS",
+                Role = UserRole.Provider,
+                IsActive = true
+            }
         };
 
         /// <summary>Returns the matching active account, or null if the credentials are wrong.</summary>
