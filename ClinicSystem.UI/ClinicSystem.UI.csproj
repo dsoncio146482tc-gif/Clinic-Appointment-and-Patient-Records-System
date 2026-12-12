@@ -64,6 +64,7 @@
     <Compile Include="Controls\StatCard.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="DemoAuth.cs" />
     <Compile Include="Forms\frmBlockTime.Designer.cs">
       <DependentUpon>frmBlockTime.cs</DependentUpon>
     </Compile>
@@ -207,11 +208,17 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Forms\frmBlockTime.resx">
+      <DependentUpon>frmBlockTime.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Forms\frmBookAppointment.resx">
       <DependentUpon>frmBookAppointment.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\frmCancelAppointment.resx">
       <DependentUpon>frmCancelAppointment.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmLogin.resx">
+      <DependentUpon>frmLogin.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\frmMain.resx">
       <DependentUpon>frmMain.cs</DependentUpon>

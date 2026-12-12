@@ -5,9 +5,11 @@ using ClinicSystem.UI.Theme;
 
 namespace ClinicSystem.UI.Forms
 {
-
     public partial class frmLogin : Form
     {
+        private DemoAccount _signedInAccount;
+        private readonly Timer _redirectTimer = new Timer { Interval = 900 };
+
         public frmLogin()
         {
             InitializeComponent();
@@ -26,25 +28,60 @@ namespace ClinicSystem.UI.Forms
                 l.ForeColor = AppTheme.SidebarText;
             }
 
-            cmbRole.SelectedIndex = 1;
+            // Role status label: hidden until valid credentials are verified
+            lblRoleStatus.Font = AppTheme.BodyBold;
+            lblRoleStatus.ForeColor = AppTheme.Success;
+            lblRoleStatus.Visible = false;
+
+            _redirectTimer.Tick += RedirectTimer_Tick;
+            FormClosed += delegate { _redirectTimer.Dispose(); };
         }
 
         private void btnRequest_Click(object sender, EventArgs e)
         {
-       
             using (var form = new frmBookAppointment(BookingMode.Request, null))
                 form.ShowDialog(this);
         }
 
         private void btnLogin_Click(object sender, EventArgs e)
         {
+            lblRoleStatus.Visible = false;
+
             if (txtUsername.Text.Trim() == "" || txtPassword.Text == "")
             {
-                MessageBox.Show("Please enter your username and password.", "Login", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please enter your username and password.", "Login",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            UiSession.SignInAs((UserRole)Enum.Parse(typeof(UserRole), cmbRole.Text));
+            DemoAccount account = DemoAuth.Authenticate(txtUsername.Text.Trim(), txtPassword.Text);
+            if (account == null)
+            {
+                // Generic message: do not reveal whether the username or the password was wrong
+                MessageBox.Show("Invalid username or password.", "Login",
+    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                txtPassword.Text = "";
+                txtPassword.Focus();
+                return;
+            }
+
+            // Valid credentials: show the detected role, lock the form, then redirect
+            _signedInAccount = account;
+            lblRoleStatus.Text = "Logging in as " + account.Role + "...";
+            lblRoleStatus.Visible = true;
+
+            btnLogin.Enabled = false;
+            btnRequest.Enabled = false;
+            txtUsername.Enabled = false;
+            txtPassword.Enabled = false;
+
+            _redirectTimer.Start();
+        }
+
+        private void RedirectTimer_Tick(object sender, EventArgs e)
+        {
+            _redirectTimer.Stop();
+            UiSession.SignIn(_signedInAccount);
             DialogResult = DialogResult.OK;
             Close();
         }

@@ -1,8 +1,8 @@
 namespace ClinicSystem.UI
 {
     /// <summary>
-    /// UI-only holder for "who is logged in" so the screens can show the right menus.
-    /// There is no real authentication yet; the Login form just fills this in.
+    /// Holds "who is logged in" so the screens can show the right menus.
+    /// The login form fills this in after the credentials are verified.
     /// </summary>
     public static class UiSession
     {
@@ -10,15 +10,11 @@ namespace ClinicSystem.UI
         public static string UserName = "Front Desk User";
         public static string Initials = "FD";
 
-        public static void SignInAs(UserRole role)
+        public static void SignIn(DemoAccount account)
         {
-            Role = role;
-            switch (role)
-            {
-                case UserRole.Administrator: UserName = "Admin User"; Initials = "AU"; break;
-                case UserRole.Provider: UserName = "Dr. Sample One"; Initials = "DS"; break;
-                default: UserName = "Front Desk User"; Initials = "FD"; break;
-            }
+            Role = account.Role;
+            UserName = account.FullName;
+            Initials = account.Initials;
         }
     }
 }
