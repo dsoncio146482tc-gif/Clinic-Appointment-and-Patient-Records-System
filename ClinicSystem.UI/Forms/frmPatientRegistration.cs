@@ -24,9 +24,9 @@ namespace ClinicSystem.UI.Forms
 
         private void btnSave_Click(object sender, EventArgs e)
         {
-            if (txtFullName.Text.Trim() == "")
+            if (txtFirstName.Text.Trim() == "" || txtLastName.Text.Trim() == "")
             {
-                MessageBox.Show("Please enter the patient's full name.", "Missing information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please enter the patient's first and last name.", "Missing information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (txtContact.Text.Trim() == "")

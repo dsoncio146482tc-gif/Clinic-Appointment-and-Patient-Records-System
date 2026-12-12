@@ -28,8 +28,10 @@ namespace ClinicSystem.UI.Forms
             this.lblInfoTitle = new System.Windows.Forms.Label();
             this.lblPatientNo = new System.Windows.Forms.Label();
             this.txtPatientNo = new System.Windows.Forms.TextBox();
-            this.lblFullName = new System.Windows.Forms.Label();
-            this.txtFullName = new System.Windows.Forms.TextBox();
+            this.lblFirstName = new System.Windows.Forms.Label();
+            this.txtFirstName = new System.Windows.Forms.TextBox();
+            this.lblLastName = new System.Windows.Forms.Label();
+            this.txtLastName = new System.Windows.Forms.TextBox();
             this.lblBirthDate = new System.Windows.Forms.Label();
             this.dtpBirthDate = new System.Windows.Forms.DateTimePicker();
             this.lblContact = new System.Windows.Forms.Label();
@@ -84,8 +86,10 @@ namespace ClinicSystem.UI.Forms
             this.cardInfo.Controls.Add(this.lblInfoTitle);
             this.cardInfo.Controls.Add(this.lblPatientNo);
             this.cardInfo.Controls.Add(this.txtPatientNo);
-            this.cardInfo.Controls.Add(this.lblFullName);
-            this.cardInfo.Controls.Add(this.txtFullName);
+            this.cardInfo.Controls.Add(this.lblFirstName);
+            this.cardInfo.Controls.Add(this.txtFirstName);
+            this.cardInfo.Controls.Add(this.lblLastName);
+            this.cardInfo.Controls.Add(this.txtLastName);
             this.cardInfo.Controls.Add(this.lblBirthDate);
             this.cardInfo.Controls.Add(this.dtpBirthDate);
             this.cardInfo.Controls.Add(this.lblContact);
@@ -177,29 +181,46 @@ namespace ClinicSystem.UI.Forms
             this.txtPatientNo.Size = new System.Drawing.Size(196, 26);
             this.txtPatientNo.TabIndex = 10;
             // 
-            // lblFullName
+            // lblFirstName
             // 
-            this.lblFullName.AutoSize = true;
-            this.lblFullName.Location = new System.Drawing.Point(236, 46);
-            this.lblFullName.Name = "lblFullName";
-            this.lblFullName.TabIndex = 11;
-            this.lblFullName.Text = "Full name *";
-            this.lblFullName.Tag = "muted";
+            this.lblFirstName.AutoSize = true;
+            this.lblFirstName.Location = new System.Drawing.Point(236, 46);
+            this.lblFirstName.Name = "lblFirstName";
+            this.lblFirstName.TabIndex = 11;
+            this.lblFirstName.Text = "First name *";
+            this.lblFirstName.Tag = "muted";
             // 
-            // txtFullName
+            // txtFirstName
             // 
-            this.txtFullName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
-            this.txtFullName.Location = new System.Drawing.Point(236, 66);
-            this.txtFullName.Name = "txtFullName";
-            this.txtFullName.Size = new System.Drawing.Size(396, 26);
-            this.txtFullName.TabIndex = 12;
+            this.txtFirstName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.txtFirstName.Location = new System.Drawing.Point(236, 66);
+            this.txtFirstName.Name = "txtFirstName";
+            this.txtFirstName.Size = new System.Drawing.Size(190, 26);
+            this.txtFirstName.TabIndex = 12;
+            // 
+            // lblLastName
+            // 
+            this.lblLastName.AutoSize = true;
+            this.lblLastName.Location = new System.Drawing.Point(442, 46);
+            this.lblLastName.Name = "lblLastName";
+            this.lblLastName.TabIndex = 13;
+            this.lblLastName.Text = "Last name *";
+            this.lblLastName.Tag = "muted";
+            // 
+            // txtLastName
+            // 
+            this.txtLastName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.txtLastName.Location = new System.Drawing.Point(442, 66);
+            this.txtLastName.Name = "txtLastName";
+            this.txtLastName.Size = new System.Drawing.Size(190, 26);
+            this.txtLastName.TabIndex = 14;
             // 
             // lblBirthDate
             // 
             this.lblBirthDate.AutoSize = true;
             this.lblBirthDate.Location = new System.Drawing.Point(20, 106);
             this.lblBirthDate.Name = "lblBirthDate";
-            this.lblBirthDate.TabIndex = 13;
+            this.lblBirthDate.TabIndex = 15;
             this.lblBirthDate.Text = "Date of birth *";
             this.lblBirthDate.Tag = "muted";
             // 
@@ -210,14 +231,14 @@ namespace ClinicSystem.UI.Forms
             this.dtpBirthDate.Location = new System.Drawing.Point(20, 126);
             this.dtpBirthDate.Name = "dtpBirthDate";
             this.dtpBirthDate.Size = new System.Drawing.Size(196, 25);
-            this.dtpBirthDate.TabIndex = 14;
+            this.dtpBirthDate.TabIndex = 16;
             // 
             // lblContact
             // 
             this.lblContact.AutoSize = true;
             this.lblContact.Location = new System.Drawing.Point(236, 106);
             this.lblContact.Name = "lblContact";
-            this.lblContact.TabIndex = 15;
+            this.lblContact.TabIndex = 17;
             this.lblContact.Text = "Contact number *";
             this.lblContact.Tag = "muted";
             // 
@@ -227,14 +248,14 @@ namespace ClinicSystem.UI.Forms
             this.txtContact.Location = new System.Drawing.Point(236, 126);
             this.txtContact.Name = "txtContact";
             this.txtContact.Size = new System.Drawing.Size(196, 26);
-            this.txtContact.TabIndex = 16;
+            this.txtContact.TabIndex = 18;
             // 
             // lblEmergencyTitle
             // 
             this.lblEmergencyTitle.AutoSize = true;
             this.lblEmergencyTitle.Location = new System.Drawing.Point(20, 12);
             this.lblEmergencyTitle.Name = "lblEmergencyTitle";
-            this.lblEmergencyTitle.TabIndex = 17;
+            this.lblEmergencyTitle.TabIndex = 19;
             this.lblEmergencyTitle.Text = "Emergency Contact";
             this.lblEmergencyTitle.Tag = "cardtitle";
             // 
@@ -243,7 +264,7 @@ namespace ClinicSystem.UI.Forms
             this.lblEmergencyName.AutoSize = true;
             this.lblEmergencyName.Location = new System.Drawing.Point(20, 46);
             this.lblEmergencyName.Name = "lblEmergencyName";
-            this.lblEmergencyName.TabIndex = 18;
+            this.lblEmergencyName.TabIndex = 20;
             this.lblEmergencyName.Text = "Contact name *";
             this.lblEmergencyName.Tag = "muted";
             // 
@@ -253,14 +274,14 @@ namespace ClinicSystem.UI.Forms
             this.txtEmergencyName.Location = new System.Drawing.Point(20, 66);
             this.txtEmergencyName.Name = "txtEmergencyName";
             this.txtEmergencyName.Size = new System.Drawing.Size(196, 26);
-            this.txtEmergencyName.TabIndex = 19;
+            this.txtEmergencyName.TabIndex = 21;
             // 
             // lblEmergencyContact
             // 
             this.lblEmergencyContact.AutoSize = true;
             this.lblEmergencyContact.Location = new System.Drawing.Point(236, 46);
             this.lblEmergencyContact.Name = "lblEmergencyContact";
-            this.lblEmergencyContact.TabIndex = 20;
+            this.lblEmergencyContact.TabIndex = 22;
             this.lblEmergencyContact.Text = "Contact number *";
             this.lblEmergencyContact.Tag = "muted";
             // 
@@ -270,14 +291,14 @@ namespace ClinicSystem.UI.Forms
             this.txtEmergencyContact.Location = new System.Drawing.Point(236, 66);
             this.txtEmergencyContact.Name = "txtEmergencyContact";
             this.txtEmergencyContact.Size = new System.Drawing.Size(196, 26);
-            this.txtEmergencyContact.TabIndex = 21;
+            this.txtEmergencyContact.TabIndex = 23;
             // 
             // lblProfileTitle
             // 
             this.lblProfileTitle.AutoSize = true;
             this.lblProfileTitle.Location = new System.Drawing.Point(20, 12);
             this.lblProfileTitle.Name = "lblProfileTitle";
-            this.lblProfileTitle.TabIndex = 22;
+            this.lblProfileTitle.TabIndex = 24;
             this.lblProfileTitle.Text = "Patient Profile (optional)";
             this.lblProfileTitle.Tag = "cardtitle";
             // 
@@ -286,7 +307,7 @@ namespace ClinicSystem.UI.Forms
             this.lblAllergies.AutoSize = true;
             this.lblAllergies.Location = new System.Drawing.Point(20, 44);
             this.lblAllergies.Name = "lblAllergies";
-            this.lblAllergies.TabIndex = 23;
+            this.lblAllergies.TabIndex = 25;
             this.lblAllergies.Text = "Allergies";
             this.lblAllergies.Tag = "muted";
             // 
@@ -298,14 +319,14 @@ namespace ClinicSystem.UI.Forms
             this.txtAllergies.Location = new System.Drawing.Point(20, 64);
             this.txtAllergies.Name = "txtAllergies";
             this.txtAllergies.Size = new System.Drawing.Size(196, 56);
-            this.txtAllergies.TabIndex = 24;
+            this.txtAllergies.TabIndex = 26;
             // 
             // lblHistory
             // 
             this.lblHistory.AutoSize = true;
             this.lblHistory.Location = new System.Drawing.Point(236, 44);
             this.lblHistory.Name = "lblHistory";
-            this.lblHistory.TabIndex = 25;
+            this.lblHistory.TabIndex = 27;
             this.lblHistory.Text = "Medical history";
             this.lblHistory.Tag = "muted";
             // 
@@ -317,14 +338,14 @@ namespace ClinicSystem.UI.Forms
             this.txtHistory.Location = new System.Drawing.Point(236, 64);
             this.txtHistory.Name = "txtHistory";
             this.txtHistory.Size = new System.Drawing.Size(196, 56);
-            this.txtHistory.TabIndex = 26;
+            this.txtHistory.TabIndex = 28;
             // 
             // lblNotes
             // 
             this.lblNotes.AutoSize = true;
             this.lblNotes.Location = new System.Drawing.Point(452, 44);
             this.lblNotes.Name = "lblNotes";
-            this.lblNotes.TabIndex = 27;
+            this.lblNotes.TabIndex = 29;
             this.lblNotes.Text = "Notes";
             this.lblNotes.Tag = "muted";
             // 
@@ -336,14 +357,14 @@ namespace ClinicSystem.UI.Forms
             this.txtNotes.Location = new System.Drawing.Point(452, 64);
             this.txtNotes.Name = "txtNotes";
             this.txtNotes.Size = new System.Drawing.Size(180, 56);
-            this.txtNotes.TabIndex = 28;
+            this.txtNotes.TabIndex = 30;
             // 
             // lblConsentTitle
             // 
             this.lblConsentTitle.AutoSize = true;
             this.lblConsentTitle.Location = new System.Drawing.Point(20, 10);
             this.lblConsentTitle.Name = "lblConsentTitle";
-            this.lblConsentTitle.TabIndex = 29;
+            this.lblConsentTitle.TabIndex = 31;
             this.lblConsentTitle.Text = "Consent";
             this.lblConsentTitle.Tag = "cardtitle";
             // 
@@ -352,7 +373,7 @@ namespace ClinicSystem.UI.Forms
             this.chkConsent.AutoSize = true;
             this.chkConsent.Location = new System.Drawing.Point(20, 40);
             this.chkConsent.Name = "chkConsent";
-            this.chkConsent.TabIndex = 30;
+            this.chkConsent.TabIndex = 32;
             this.chkConsent.Text = "The patient consents to a clinical record *";
             // 
             // lblConsentDate
@@ -360,7 +381,7 @@ namespace ClinicSystem.UI.Forms
             this.lblConsentDate.AutoSize = true;
             this.lblConsentDate.Location = new System.Drawing.Point(400, 42);
             this.lblConsentDate.Name = "lblConsentDate";
-            this.lblConsentDate.TabIndex = 31;
+            this.lblConsentDate.TabIndex = 33;
             this.lblConsentDate.Text = "Consent date";
             this.lblConsentDate.Tag = "muted";
             // 
@@ -371,7 +392,7 @@ namespace ClinicSystem.UI.Forms
             this.dtpConsentDate.Location = new System.Drawing.Point(490, 38);
             this.dtpConsentDate.Name = "dtpConsentDate";
             this.dtpConsentDate.Size = new System.Drawing.Size(140, 25);
-            this.dtpConsentDate.TabIndex = 32;
+            this.dtpConsentDate.TabIndex = 34;
             // 
             // frmPatientRegistration
             // 
@@ -419,8 +440,10 @@ namespace ClinicSystem.UI.Forms
         private System.Windows.Forms.Label lblInfoTitle;
         private System.Windows.Forms.Label lblPatientNo;
         private System.Windows.Forms.TextBox txtPatientNo;
-        private System.Windows.Forms.Label lblFullName;
-        private System.Windows.Forms.TextBox txtFullName;
+        private System.Windows.Forms.Label lblFirstName;
+        private System.Windows.Forms.TextBox txtFirstName;
+        private System.Windows.Forms.Label lblLastName;
+        private System.Windows.Forms.TextBox txtLastName;
         private System.Windows.Forms.Label lblBirthDate;
         private System.Windows.Forms.DateTimePicker dtpBirthDate;
         private System.Windows.Forms.Label lblContact;
