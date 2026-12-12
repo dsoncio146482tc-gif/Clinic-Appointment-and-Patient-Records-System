@@ -23,7 +23,9 @@ namespace ClinicSystem.UI.Forms
             this.lblDetailsTitle = new System.Windows.Forms.Label();
             this.lblPatient = new System.Windows.Forms.Label();
             this.cmbPatient = new System.Windows.Forms.ComboBox();
-            this.txtRequester = new System.Windows.Forms.TextBox();
+            this.txtRequesterFirst = new System.Windows.Forms.TextBox();
+            this.lblRequesterLast = new System.Windows.Forms.Label();
+            this.txtRequesterLast = new System.Windows.Forms.TextBox();
             this.lblProvider = new System.Windows.Forms.Label();
             this.cmbProvider = new System.Windows.Forms.ComboBox();
             this.lblType = new System.Windows.Forms.Label();
@@ -72,7 +74,9 @@ namespace ClinicSystem.UI.Forms
             this.cardDetails.Controls.Add(this.lblDetailsTitle);
             this.cardDetails.Controls.Add(this.lblPatient);
             this.cardDetails.Controls.Add(this.cmbPatient);
-            this.cardDetails.Controls.Add(this.txtRequester);
+            this.cardDetails.Controls.Add(this.txtRequesterFirst);
+            this.cardDetails.Controls.Add(this.lblRequesterLast);
+            this.cardDetails.Controls.Add(this.txtRequesterLast);
             this.cardDetails.Controls.Add(this.lblProvider);
             this.cardDetails.Controls.Add(this.cmbProvider);
             this.cardDetails.Controls.Add(this.lblType);
@@ -103,31 +107,43 @@ namespace ClinicSystem.UI.Forms
             this.lblPatient.AutoSize = true;
             this.lblPatient.Location = new System.Drawing.Point(16, 50);
             this.lblPatient.Name = "lblPatient";
-            this.lblPatient.Size = new System.Drawing.Size(56, 16);
+            this.lblPatient.Size = new System.Drawing.Size(173, 16);
             this.lblPatient.TabIndex = 7;
             this.lblPatient.Tag = "muted";
-            this.lblPatient.Text = "Patient *";
+            this.lblPatient.Text = "Patient * (type the patient ID)";
             // 
             // cmbPatient
             // 
-            this.cmbPatient.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbPatient.AutoCompleteMode = System.Windows.Forms.AutoCompleteMode.SuggestAppend;
+            this.cmbPatient.AutoCompleteSource = System.Windows.Forms.AutoCompleteSource.ListItems;
             this.cmbPatient.FormattingEnabled = true;
-            this.cmbPatient.Items.AddRange(new object[] {
-            "P-0001  Maria Santos",
-            "P-0002  Juan Dela Cruz",
-            "P-0003  Ana Reyes",
-            "P-0004  Carlo Mendoza"});
             this.cmbPatient.Location = new System.Drawing.Point(16, 70);
             this.cmbPatient.Name = "cmbPatient";
             this.cmbPatient.Size = new System.Drawing.Size(328, 24);
             this.cmbPatient.TabIndex = 8;
             // 
-            // txtRequester
+            // txtRequesterFirst
             // 
-            this.txtRequester.Location = new System.Drawing.Point(16, 70);
-            this.txtRequester.Name = "txtRequester";
-            this.txtRequester.Size = new System.Drawing.Size(328, 22);
-            this.txtRequester.TabIndex = 9;
+            this.txtRequesterFirst.Location = new System.Drawing.Point(16, 70);
+            this.txtRequesterFirst.Name = "txtRequesterFirst";
+            this.txtRequesterFirst.Size = new System.Drawing.Size(156, 22);
+            this.txtRequesterFirst.TabIndex = 9;
+            // 
+            // lblRequesterLast
+            // 
+            this.lblRequesterLast.AutoSize = true;
+            this.lblRequesterLast.Location = new System.Drawing.Point(188, 50);
+            this.lblRequesterLast.Name = "lblRequesterLast";
+            this.lblRequesterLast.Size = new System.Drawing.Size(0, 16);
+            this.lblRequesterLast.TabIndex = 10;
+            this.lblRequesterLast.Tag = "muted";
+            // 
+            // txtRequesterLast
+            // 
+            this.txtRequesterLast.Location = new System.Drawing.Point(188, 70);
+            this.txtRequesterLast.Name = "txtRequesterLast";
+            this.txtRequesterLast.Size = new System.Drawing.Size(156, 22);
+            this.txtRequesterLast.TabIndex = 11;
             // 
             // lblProvider
             // 
@@ -135,7 +151,7 @@ namespace ClinicSystem.UI.Forms
             this.lblProvider.Location = new System.Drawing.Point(16, 114);
             this.lblProvider.Name = "lblProvider";
             this.lblProvider.Size = new System.Drawing.Size(66, 16);
-            this.lblProvider.TabIndex = 10;
+            this.lblProvider.TabIndex = 12;
             this.lblProvider.Tag = "muted";
             this.lblProvider.Text = "Provider *";
             // 
@@ -149,7 +165,7 @@ namespace ClinicSystem.UI.Forms
             this.cmbProvider.Location = new System.Drawing.Point(16, 134);
             this.cmbProvider.Name = "cmbProvider";
             this.cmbProvider.Size = new System.Drawing.Size(328, 24);
-            this.cmbProvider.TabIndex = 11;
+            this.cmbProvider.TabIndex = 13;
             // 
             // lblType
             // 
@@ -157,7 +173,7 @@ namespace ClinicSystem.UI.Forms
             this.lblType.Location = new System.Drawing.Point(16, 178);
             this.lblType.Name = "lblType";
             this.lblType.Size = new System.Drawing.Size(119, 16);
-            this.lblType.TabIndex = 12;
+            this.lblType.TabIndex = 14;
             this.lblType.Tag = "muted";
             this.lblType.Text = "Appointment type *";
             // 
@@ -172,7 +188,7 @@ namespace ClinicSystem.UI.Forms
             this.cmbType.Location = new System.Drawing.Point(16, 198);
             this.cmbType.Name = "cmbType";
             this.cmbType.Size = new System.Drawing.Size(328, 24);
-            this.cmbType.TabIndex = 13;
+            this.cmbType.TabIndex = 15;
             // 
             // lblDate
             // 
@@ -180,7 +196,7 @@ namespace ClinicSystem.UI.Forms
             this.lblDate.Location = new System.Drawing.Point(16, 242);
             this.lblDate.Name = "lblDate";
             this.lblDate.Size = new System.Drawing.Size(44, 16);
-            this.lblDate.TabIndex = 14;
+            this.lblDate.TabIndex = 16;
             this.lblDate.Tag = "muted";
             this.lblDate.Text = "Date *";
             // 
@@ -190,7 +206,7 @@ namespace ClinicSystem.UI.Forms
             this.dtpDate.Location = new System.Drawing.Point(16, 262);
             this.dtpDate.Name = "dtpDate";
             this.dtpDate.Size = new System.Drawing.Size(328, 22);
-            this.dtpDate.TabIndex = 15;
+            this.dtpDate.TabIndex = 17;
             // 
             // lblDurationCap
             // 
@@ -198,7 +214,7 @@ namespace ClinicSystem.UI.Forms
             this.lblDurationCap.Location = new System.Drawing.Point(16, 306);
             this.lblDurationCap.Name = "lblDurationCap";
             this.lblDurationCap.Size = new System.Drawing.Size(148, 16);
-            this.lblDurationCap.TabIndex = 16;
+            this.lblDurationCap.TabIndex = 18;
             this.lblDurationCap.Tag = "muted";
             this.lblDurationCap.Text = "Duration and default fee";
             // 
@@ -208,7 +224,7 @@ namespace ClinicSystem.UI.Forms
             this.lblDurationVal.Location = new System.Drawing.Point(16, 326);
             this.lblDurationVal.Name = "lblDurationVal";
             this.lblDurationVal.Size = new System.Drawing.Size(147, 16);
-            this.lblDurationVal.TabIndex = 17;
+            this.lblDurationVal.TabIndex = 19;
             this.lblDurationVal.Text = "30 minutes  |  default fee";
             // 
             // txtRequestContact
@@ -216,7 +232,7 @@ namespace ClinicSystem.UI.Forms
             this.txtRequestContact.Location = new System.Drawing.Point(16, 326);
             this.txtRequestContact.Name = "txtRequestContact";
             this.txtRequestContact.Size = new System.Drawing.Size(328, 22);
-            this.txtRequestContact.TabIndex = 18;
+            this.txtRequestContact.TabIndex = 20;
             // 
             // cardSlots
             // 
@@ -239,7 +255,7 @@ namespace ClinicSystem.UI.Forms
             this.lblSlotsTitle.Location = new System.Drawing.Point(16, 14);
             this.lblSlotsTitle.Name = "lblSlotsTitle";
             this.lblSlotsTitle.Size = new System.Drawing.Size(97, 16);
-            this.lblSlotsTitle.TabIndex = 19;
+            this.lblSlotsTitle.TabIndex = 21;
             this.lblSlotsTitle.Tag = "cardtitle";
             this.lblSlotsTitle.Text = "Available Slots";
             // 
@@ -249,7 +265,7 @@ namespace ClinicSystem.UI.Forms
             this.lblSlotHint.Location = new System.Drawing.Point(16, 44);
             this.lblSlotHint.Name = "lblSlotHint";
             this.lblSlotHint.Size = new System.Drawing.Size(259, 16);
-            this.lblSlotHint.TabIndex = 20;
+            this.lblSlotHint.TabIndex = 22;
             this.lblSlotHint.Tag = "muted";
             this.lblSlotHint.Text = "Grey slots are already booked or blocked.";
             // 
@@ -258,7 +274,7 @@ namespace ClinicSystem.UI.Forms
             this.flpSlots.Location = new System.Drawing.Point(16, 72);
             this.flpSlots.Name = "flpSlots";
             this.flpSlots.Size = new System.Drawing.Size(324, 172);
-            this.flpSlots.TabIndex = 21;
+            this.flpSlots.TabIndex = 23;
             // 
             // lblReason
             // 
@@ -266,7 +282,7 @@ namespace ClinicSystem.UI.Forms
             this.lblReason.Location = new System.Drawing.Point(16, 262);
             this.lblReason.Name = "lblReason";
             this.lblReason.Size = new System.Drawing.Size(99, 16);
-            this.lblReason.TabIndex = 22;
+            this.lblReason.TabIndex = 24;
             this.lblReason.Tag = "muted";
             this.lblReason.Text = "Reason for visit";
             // 
@@ -277,7 +293,7 @@ namespace ClinicSystem.UI.Forms
             this.txtReason.Name = "txtReason";
             this.txtReason.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.txtReason.Size = new System.Drawing.Size(324, 62);
-            this.txtReason.TabIndex = 23;
+            this.txtReason.TabIndex = 25;
             // 
             // btnCancel
             // 
@@ -343,7 +359,9 @@ namespace ClinicSystem.UI.Forms
         private System.Windows.Forms.Label lblDetailsTitle;
         private System.Windows.Forms.Label lblPatient;
         private System.Windows.Forms.ComboBox cmbPatient;
-        private System.Windows.Forms.TextBox txtRequester;
+        private System.Windows.Forms.TextBox txtRequesterFirst;
+        private System.Windows.Forms.Label lblRequesterLast;
+        private System.Windows.Forms.TextBox txtRequesterLast;
         private System.Windows.Forms.Label lblProvider;
         private System.Windows.Forms.ComboBox cmbProvider;
         private System.Windows.Forms.Label lblType;
