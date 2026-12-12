@@ -15,20 +15,23 @@ namespace ClinicSystem.UI.Forms
             InitializeComponent();
             ThemeHelper.Apply(this);
 
-            pnlBrand.BackColor = AppTheme.Primary;
+            
+            pnlBrand.BackColor = Color.White;
             lblBrandName.Font = new Font("Segoe UI Semibold", 20f);
-            lblBrandName.ForeColor = Color.White;
+            lblBrandName.ForeColor = AppTheme.Primary;
             lblBrandTag1.Font = AppTheme.Body;
-            lblBrandTag1.ForeColor = AppTheme.SidebarMuted;
+            lblBrandTag1.ForeColor = AppTheme.TextMain;
             lblBrandTag2.Font = AppTheme.Body;
-            lblBrandTag2.ForeColor = AppTheme.SidebarMuted;
+            lblBrandTag2.ForeColor = AppTheme.TextMain;
             foreach (Label l in new[] { lblFeat1, lblFeat2, lblFeat3 })
             {
-                l.Font = AppTheme.Body;
-                l.ForeColor = AppTheme.SidebarText;
+                l.Font = AppTheme.BodyBold;
+                l.ForeColor = AppTheme.Primary;
             }
+            foreach (Label l in new[] { lblBrandName, lblBrandTag1, lblBrandTag2, lblFeat1, lblFeat2, lblFeat3 })
+                l.BackColor = Color.Transparent;
 
-            // Role status label: hidden until valid credentials are verified
+            
             lblRoleStatus.Font = AppTheme.BodyBold;
             lblRoleStatus.ForeColor = AppTheme.Success;
             lblRoleStatus.Visible = false;
@@ -57,7 +60,7 @@ namespace ClinicSystem.UI.Forms
             DemoAccount account = DemoAuth.Authenticate(txtUsername.Text.Trim(), txtPassword.Text);
             if (account == null)
             {
-                // Generic message: do not reveal whether the username or the password was wrong
+                
                 MessageBox.Show("Invalid username or password.", "Login",
     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 txtPassword.Text = "";
@@ -65,7 +68,7 @@ namespace ClinicSystem.UI.Forms
                 return;
             }
 
-            // Valid credentials: show the detected role, lock the form, then redirect
+            
             _signedInAccount = account;
             lblRoleStatus.Text = "Logging in as " + account.Role + "...";
             lblRoleStatus.Visible = true;
@@ -84,6 +87,11 @@ namespace ClinicSystem.UI.Forms
             UiSession.SignIn(_signedInAccount);
             DialogResult = DialogResult.OK;
             Close();
+        }
+
+        private void picLogo_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }
