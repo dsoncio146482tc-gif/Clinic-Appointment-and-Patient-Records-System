@@ -194,9 +194,11 @@ namespace ClinicSystem.UI.Forms
             this.txtPassword.BackColor = System.Drawing.Color.White;
             this.txtPassword.Location = new System.Drawing.Point(27, 205);
             this.txtPassword.Name = "txtPassword";
+            this.txtPassword.ShowPasswordToggle = true;
             this.txtPassword.Size = new System.Drawing.Size(344, 38);
             this.txtPassword.TabIndex = 15;
             this.txtPassword.UseSystemPasswordChar = true;
+            this.txtPassword.Load += new System.EventHandler(this.txtPassword_Load);
             // 
             // lblRoleStatus
             // 

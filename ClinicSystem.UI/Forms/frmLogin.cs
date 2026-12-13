@@ -93,5 +93,10 @@ namespace ClinicSystem.UI.Forms
         {
 
         }
+
+        private void txtPassword_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

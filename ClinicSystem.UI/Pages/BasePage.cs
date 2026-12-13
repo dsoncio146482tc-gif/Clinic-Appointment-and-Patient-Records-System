@@ -27,6 +27,16 @@ namespace ClinicSystem.UI.Pages
             PageBreadcrumb = "";
         }
 
+        /// <summary>
+        /// Called by the top-bar search: puts the text in this page's own search box (txtSearch)
+        /// so the table is filtered to the chosen result. Pages without a txtSearch ignore it.
+        /// </summary>
+        public void ApplySearch(string text)
+        {
+            Control[] found = Controls.Find("txtSearch", true);
+            if (found.Length > 0) found[0].Text = text ?? "";
+        }
+
         /// <summary>Start every page with no highlighted table row.</summary>
         protected override void OnLoad(EventArgs e)
         {
