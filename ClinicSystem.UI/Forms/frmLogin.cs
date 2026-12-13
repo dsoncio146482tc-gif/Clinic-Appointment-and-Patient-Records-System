@@ -15,18 +15,22 @@ namespace ClinicSystem.UI.Forms
             InitializeComponent();
             ThemeHelper.Apply(this);
 
-            pnlBrand.BackColor = AppTheme.Primary;
+            // Brand panel shows a light photo, so use dark text on transparent labels
+            // (otherwise each label paints its own colored box over the picture).
+            pnlBrand.BackColor = Color.White;
             lblBrandName.Font = new Font("Segoe UI Semibold", 20f);
-            lblBrandName.ForeColor = Color.White;
+            lblBrandName.ForeColor = AppTheme.Primary;
             lblBrandTag1.Font = AppTheme.Body;
-            lblBrandTag1.ForeColor = AppTheme.SidebarMuted;
+            lblBrandTag1.ForeColor = AppTheme.TextMain;
             lblBrandTag2.Font = AppTheme.Body;
-            lblBrandTag2.ForeColor = AppTheme.SidebarMuted;
+            lblBrandTag2.ForeColor = AppTheme.TextMain;
             foreach (Label l in new[] { lblFeat1, lblFeat2, lblFeat3 })
             {
-                l.Font = AppTheme.Body;
-                l.ForeColor = AppTheme.SidebarText;
+                l.Font = AppTheme.BodyBold;
+                l.ForeColor = AppTheme.Primary;
             }
+            foreach (Label l in new[] { lblBrandName, lblBrandTag1, lblBrandTag2, lblFeat1, lblFeat2, lblFeat3 })
+                l.BackColor = Color.Transparent;
 
             // Role status label: hidden until valid credentials are verified
             lblRoleStatus.Font = AppTheme.BodyBold;
@@ -84,6 +88,11 @@ namespace ClinicSystem.UI.Forms
             UiSession.SignIn(_signedInAccount);
             DialogResult = DialogResult.OK;
             Close();
+        }
+
+        private void picLogo_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }
