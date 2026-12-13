@@ -196,6 +196,7 @@ namespace ClinicSystem.UI.Forms
             this.txtPassword.Name = "txtPassword";
             this.txtPassword.Size = new System.Drawing.Size(344, 38);
             this.txtPassword.TabIndex = 15;
+            this.txtPassword.ShowPasswordToggle = true;
             this.txtPassword.UseSystemPasswordChar = true;
             // 
             // lblRoleStatus

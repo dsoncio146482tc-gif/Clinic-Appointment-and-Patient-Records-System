@@ -15,7 +15,8 @@ namespace ClinicSystem.UI.Forms
             InitializeComponent();
             ThemeHelper.Apply(this);
 
-            
+            // Brand panel shows a light photo, so use dark text on transparent labels
+            // (otherwise each label paints its own colored box over the picture).
             pnlBrand.BackColor = Color.White;
             lblBrandName.Font = new Font("Segoe UI Semibold", 20f);
             lblBrandName.ForeColor = AppTheme.Primary;
@@ -31,7 +32,7 @@ namespace ClinicSystem.UI.Forms
             foreach (Label l in new[] { lblBrandName, lblBrandTag1, lblBrandTag2, lblFeat1, lblFeat2, lblFeat3 })
                 l.BackColor = Color.Transparent;
 
-            
+            // Role status label: hidden until valid credentials are verified
             lblRoleStatus.Font = AppTheme.BodyBold;
             lblRoleStatus.ForeColor = AppTheme.Success;
             lblRoleStatus.Visible = false;
@@ -60,7 +61,7 @@ namespace ClinicSystem.UI.Forms
             DemoAccount account = DemoAuth.Authenticate(txtUsername.Text.Trim(), txtPassword.Text);
             if (account == null)
             {
-                
+                // Generic message: do not reveal whether the username or the password was wrong
                 MessageBox.Show("Invalid username or password.", "Login",
     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 txtPassword.Text = "";
@@ -68,7 +69,7 @@ namespace ClinicSystem.UI.Forms
                 return;
             }
 
-            
+            // Valid credentials: show the detected role, lock the form, then redirect
             _signedInAccount = account;
             lblRoleStatus.Text = "Logging in as " + account.Role + "...";
             lblRoleStatus.Visible = true;
