@@ -1,20 +1,33 @@
+
 using System;
+using System.Data.SqlClient;
 using System.Windows.Forms;
+using ClinicSystem.UI.Data;
 using ClinicSystem.UI.Theme;
 
 namespace ClinicSystem.UI.Forms
 {
-    /// <summary>Cancel an appointment. A cancellation reason is required.</summary>
+    /// <summary>Cancel an appointment and save the reason to the database.</summary>
     public partial class frmCancelAppointment : Form
     {
-        public frmCancelAppointment() : this("Patient  |  Provider  |  Date and time")
+        private readonly int _appointmentId;
+
+        public frmCancelAppointment()
+            : this(0, "Patient  |  Provider  |  Date and time")
         {
         }
 
         public frmCancelAppointment(string summary)
+            : this(0, summary)
+        {
+        }
+
+        public frmCancelAppointment(int appointmentId, string summary)
         {
             InitializeComponent();
             ThemeHelper.Apply(this);
+
+            _appointmentId = appointmentId;
             lblSummary.Text = summary;
         }
 
@@ -33,13 +46,75 @@ namespace ClinicSystem.UI.Forms
         {
             if (Reason == "")
             {
-                MessageBox.Show("Cancellation reason required.", "Cancel Appointment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "Cancellation reason required.",
+                    "Cancel Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 txtReason.Focus();
                 return;
             }
 
-            DialogResult = DialogResult.OK;
-            Close();
+            if (_appointmentId <= 0)
+            {
+                MessageBox.Show(
+                    "Invalid appointment. Please select an appointment from the list.",
+                    "Cancel Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    string query = @"
+                        UPDATE dbo.Appointments
+                        SET StatusId = 6,
+                            CancellationReason = @Reason
+                        WHERE AppointmentId = @AppointmentId
+                          AND StatusId IN (1, 2, 3, 4);";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    {
+                        command.Parameters.AddWithValue("@AppointmentId", _appointmentId);
+                        command.Parameters.AddWithValue("@Reason", Reason);
+
+                        int affected = command.ExecuteNonQuery();
+
+                        if (affected == 0)
+                        {
+                            MessageBox.Show(
+                                "This appointment cannot be cancelled. It may already be completed, cancelled, or marked as no-show.",
+                                "Cancel Appointment",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning);
+                            return;
+                        }
+                    }
+                }
+
+                MessageBox.Show(
+                    "Appointment cancelled successfully.",
+                    "Cancel Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Failed to cancel appointment:\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
     }
 }

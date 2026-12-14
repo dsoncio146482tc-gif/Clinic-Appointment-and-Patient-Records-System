@@ -83,7 +83,7 @@ namespace ClinicSystem.UI.Pages
             this.cardList.Location = new System.Drawing.Point(0, 0);
             this.cardList.Name = "cardList";
             this.cardList.Padding = new System.Windows.Forms.Padding(16);
-            this.cardList.Size = new System.Drawing.Size(851, 548);
+            this.cardList.Size = new System.Drawing.Size(1072, 728);
             this.cardList.TabIndex = 0;
             // 
             // dgvInvoices
@@ -92,6 +92,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvInvoices.AllowUserToDeleteRows = false;
             this.dgvInvoices.AllowUserToResizeRows = false;
             this.dgvInvoices.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvInvoices.ColumnHeadersHeight = 29;
             this.dgvInvoices.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colInvoice,
             this.colPatient,
@@ -105,14 +106,16 @@ namespace ClinicSystem.UI.Pages
             this.dgvInvoices.MultiSelect = false;
             this.dgvInvoices.Name = "dgvInvoices";
             this.dgvInvoices.ReadOnly = true;
+            this.dgvInvoices.RowHeadersWidth = 51;
             this.dgvInvoices.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvInvoices.Size = new System.Drawing.Size(819, 480);
+            this.dgvInvoices.Size = new System.Drawing.Size(1040, 660);
             this.dgvInvoices.TabIndex = 3;
             // 
             // colInvoice
             // 
             this.colInvoice.FillWeight = 85F;
             this.colInvoice.HeaderText = "Invoice";
+            this.colInvoice.MinimumWidth = 6;
             this.colInvoice.Name = "colInvoice";
             this.colInvoice.ReadOnly = true;
             // 
@@ -120,6 +123,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colPatient.FillWeight = 120F;
             this.colPatient.HeaderText = "Patient";
+            this.colPatient.MinimumWidth = 6;
             this.colPatient.Name = "colPatient";
             this.colPatient.ReadOnly = true;
             // 
@@ -127,6 +131,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colDate.FillWeight = 80F;
             this.colDate.HeaderText = "Date";
+            this.colDate.MinimumWidth = 6;
             this.colDate.Name = "colDate";
             this.colDate.ReadOnly = true;
             // 
@@ -134,6 +139,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colTotal.FillWeight = 90F;
             this.colTotal.HeaderText = "Total";
+            this.colTotal.MinimumWidth = 6;
             this.colTotal.Name = "colTotal";
             this.colTotal.ReadOnly = true;
             // 
@@ -141,6 +147,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colPaid.FillWeight = 80F;
             this.colPaid.HeaderText = "Paid";
+            this.colPaid.MinimumWidth = 6;
             this.colPaid.Name = "colPaid";
             this.colPaid.ReadOnly = true;
             // 
@@ -148,6 +155,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colBalance.FillWeight = 90F;
             this.colBalance.HeaderText = "Balance";
+            this.colBalance.MinimumWidth = 6;
             this.colBalance.Name = "colBalance";
             this.colBalance.ReadOnly = true;
             // 
@@ -155,6 +163,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colStatus.FillWeight = 125F;
             this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 6;
             this.colStatus.Name = "colStatus";
             this.colStatus.ReadOnly = true;
             // 
@@ -163,7 +172,7 @@ namespace ClinicSystem.UI.Pages
             this.lblListTitle.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblListTitle.Location = new System.Drawing.Point(16, 16);
             this.lblListTitle.Name = "lblListTitle";
-            this.lblListTitle.Size = new System.Drawing.Size(819, 36);
+            this.lblListTitle.Size = new System.Drawing.Size(1040, 36);
             this.lblListTitle.TabIndex = 4;
             this.lblListTitle.Tag = "cardtitle";
             this.lblListTitle.Text = "Invoices";
@@ -171,9 +180,9 @@ namespace ClinicSystem.UI.Pages
             // pnlGapV
             // 
             this.pnlGapV.Dock = System.Windows.Forms.DockStyle.Right;
-            this.pnlGapV.Location = new System.Drawing.Point(851, 0);
+            this.pnlGapV.Location = new System.Drawing.Point(1072, 0);
             this.pnlGapV.Name = "pnlGapV";
-            this.pnlGapV.Size = new System.Drawing.Size(16, 548);
+            this.pnlGapV.Size = new System.Drawing.Size(16, 728);
             this.pnlGapV.TabIndex = 1;
             // 
             // cardInvoice
@@ -197,10 +206,10 @@ namespace ClinicSystem.UI.Pages
             this.cardInvoice.Controls.Add(this.pnlPayments);
             this.cardInvoice.Controls.Add(this.btnPrintReceipt);
             this.cardInvoice.Dock = System.Windows.Forms.DockStyle.Right;
-            this.cardInvoice.Location = new System.Drawing.Point(867, 0);
+            this.cardInvoice.Location = new System.Drawing.Point(1088, 0);
             this.cardInvoice.Name = "cardInvoice";
             this.cardInvoice.Padding = new System.Windows.Forms.Padding(16);
-            this.cardInvoice.Size = new System.Drawing.Size(340, 548);
+            this.cardInvoice.Size = new System.Drawing.Size(340, 728);
             this.cardInvoice.TabIndex = 2;
             // 
             // lblInvTitle
@@ -208,7 +217,7 @@ namespace ClinicSystem.UI.Pages
             this.lblInvTitle.AutoSize = true;
             this.lblInvTitle.Location = new System.Drawing.Point(16, 14);
             this.lblInvTitle.Name = "lblInvTitle";
-            this.lblInvTitle.Size = new System.Drawing.Size(52, 13);
+            this.lblInvTitle.Size = new System.Drawing.Size(82, 23);
             this.lblInvTitle.TabIndex = 5;
             this.lblInvTitle.Tag = "cardtitle";
             this.lblInvTitle.Text = "INV-0001";
@@ -218,7 +227,7 @@ namespace ClinicSystem.UI.Pages
             this.lblInvMeta.AutoSize = true;
             this.lblInvMeta.Location = new System.Drawing.Point(16, 42);
             this.lblInvMeta.Name = "lblInvMeta";
-            this.lblInvMeta.Size = new System.Drawing.Size(75, 13);
+            this.lblInvMeta.Size = new System.Drawing.Size(121, 23);
             this.lblInvMeta.TabIndex = 6;
             this.lblInvMeta.Tag = "muted";
             this.lblInvMeta.Text = "Patient  |  date";
@@ -228,7 +237,7 @@ namespace ClinicSystem.UI.Pages
             this.lblTotalCap.AutoSize = true;
             this.lblTotalCap.Location = new System.Drawing.Point(16, 72);
             this.lblTotalCap.Name = "lblTotalCap";
-            this.lblTotalCap.Size = new System.Drawing.Size(31, 13);
+            this.lblTotalCap.Size = new System.Drawing.Size(46, 23);
             this.lblTotalCap.TabIndex = 7;
             this.lblTotalCap.Tag = "muted";
             this.lblTotalCap.Text = "Total";
@@ -247,7 +256,7 @@ namespace ClinicSystem.UI.Pages
             this.lblPaidCap.AutoSize = true;
             this.lblPaidCap.Location = new System.Drawing.Point(16, 96);
             this.lblPaidCap.Name = "lblPaidCap";
-            this.lblPaidCap.Size = new System.Drawing.Size(28, 13);
+            this.lblPaidCap.Size = new System.Drawing.Size(42, 23);
             this.lblPaidCap.TabIndex = 9;
             this.lblPaidCap.Tag = "muted";
             this.lblPaidCap.Text = "Paid";
@@ -266,7 +275,7 @@ namespace ClinicSystem.UI.Pages
             this.lblBalanceCap.AutoSize = true;
             this.lblBalanceCap.Location = new System.Drawing.Point(16, 120);
             this.lblBalanceCap.Name = "lblBalanceCap";
-            this.lblBalanceCap.Size = new System.Drawing.Size(46, 13);
+            this.lblBalanceCap.Size = new System.Drawing.Size(69, 23);
             this.lblBalanceCap.TabIndex = 11;
             this.lblBalanceCap.Tag = "muted";
             this.lblBalanceCap.Text = "Balance";
@@ -285,7 +294,7 @@ namespace ClinicSystem.UI.Pages
             this.lblStatusCap.AutoSize = true;
             this.lblStatusCap.Location = new System.Drawing.Point(16, 144);
             this.lblStatusCap.Name = "lblStatusCap";
-            this.lblStatusCap.Size = new System.Drawing.Size(37, 13);
+            this.lblStatusCap.Size = new System.Drawing.Size(56, 23);
             this.lblStatusCap.TabIndex = 13;
             this.lblStatusCap.Tag = "muted";
             this.lblStatusCap.Text = "Status";
@@ -358,6 +367,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvCharges.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvCharges.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvCharges.ColumnHeadersHeight = 29;
             this.dgvCharges.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colDesc,
             this.colAmount});
@@ -365,6 +375,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvCharges.MultiSelect = false;
             this.dgvCharges.Name = "dgvCharges";
             this.dgvCharges.ReadOnly = true;
+            this.dgvCharges.RowHeadersWidth = 51;
             this.dgvCharges.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.dgvCharges.Size = new System.Drawing.Size(308, 120);
             this.dgvCharges.TabIndex = 21;
@@ -373,6 +384,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colDesc.FillWeight = 70F;
             this.colDesc.HeaderText = "Description";
+            this.colDesc.MinimumWidth = 6;
             this.colDesc.Name = "colDesc";
             this.colDesc.ReadOnly = true;
             // 
@@ -380,6 +392,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colAmount.FillWeight = 30F;
             this.colAmount.HeaderText = "Amount";
+            this.colAmount.MinimumWidth = 6;
             this.colAmount.Name = "colAmount";
             this.colAmount.ReadOnly = true;
             // 
@@ -387,14 +400,14 @@ namespace ClinicSystem.UI.Pages
             // 
             this.txtChargeDesc.Location = new System.Drawing.Point(0, 132);
             this.txtChargeDesc.Name = "txtChargeDesc";
-            this.txtChargeDesc.Size = new System.Drawing.Size(176, 20);
+            this.txtChargeDesc.Size = new System.Drawing.Size(176, 30);
             this.txtChargeDesc.TabIndex = 22;
             // 
             // txtChargeAmount
             // 
             this.txtChargeAmount.Location = new System.Drawing.Point(184, 132);
             this.txtChargeAmount.Name = "txtChargeAmount";
-            this.txtChargeAmount.Size = new System.Drawing.Size(68, 20);
+            this.txtChargeAmount.Size = new System.Drawing.Size(68, 30);
             this.txtChargeAmount.TabIndex = 23;
             // 
             // btnAddCharge
@@ -417,7 +430,7 @@ namespace ClinicSystem.UI.Pages
             this.lblFeeHint.AutoSize = true;
             this.lblFeeHint.Location = new System.Drawing.Point(0, 170);
             this.lblFeeHint.Name = "lblFeeHint";
-            this.lblFeeHint.Size = new System.Drawing.Size(185, 13);
+            this.lblFeeHint.Size = new System.Drawing.Size(307, 23);
             this.lblFeeHint.TabIndex = 25;
             this.lblFeeHint.Tag = "muted";
             this.lblFeeHint.Text = "Default fee for the appointment type: -";
@@ -447,6 +460,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvPayments.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             this.dgvPayments.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvPayments.ColumnHeadersHeight = 29;
             this.dgvPayments.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colPayDate,
             this.colPayAmount,
@@ -456,6 +470,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvPayments.MultiSelect = false;
             this.dgvPayments.Name = "dgvPayments";
             this.dgvPayments.ReadOnly = true;
+            this.dgvPayments.RowHeadersWidth = 51;
             this.dgvPayments.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.dgvPayments.Size = new System.Drawing.Size(308, 86);
             this.dgvPayments.TabIndex = 26;
@@ -464,6 +479,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colPayDate.FillWeight = 34F;
             this.colPayDate.HeaderText = "Date";
+            this.colPayDate.MinimumWidth = 6;
             this.colPayDate.Name = "colPayDate";
             this.colPayDate.ReadOnly = true;
             // 
@@ -471,6 +487,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colPayAmount.FillWeight = 32F;
             this.colPayAmount.HeaderText = "Amount";
+            this.colPayAmount.MinimumWidth = 6;
             this.colPayAmount.Name = "colPayAmount";
             this.colPayAmount.ReadOnly = true;
             // 
@@ -478,6 +495,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colPayMethod.FillWeight = 22F;
             this.colPayMethod.HeaderText = "Method";
+            this.colPayMethod.MinimumWidth = 6;
             this.colPayMethod.Name = "colPayMethod";
             this.colPayMethod.ReadOnly = true;
             // 
@@ -485,6 +503,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colPayBy.FillWeight = 40F;
             this.colPayBy.HeaderText = "Received by";
+            this.colPayBy.MinimumWidth = 6;
             this.colPayBy.Name = "colPayBy";
             this.colPayBy.ReadOnly = true;
             // 
@@ -493,7 +512,7 @@ namespace ClinicSystem.UI.Pages
             this.lblAmountCap.AutoSize = true;
             this.lblAmountCap.Location = new System.Drawing.Point(0, 98);
             this.lblAmountCap.Name = "lblAmountCap";
-            this.lblAmountCap.Size = new System.Drawing.Size(43, 13);
+            this.lblAmountCap.Size = new System.Drawing.Size(72, 23);
             this.lblAmountCap.TabIndex = 27;
             this.lblAmountCap.Tag = "muted";
             this.lblAmountCap.Text = "Amount";
@@ -502,7 +521,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.txtPayAmount.Location = new System.Drawing.Point(0, 116);
             this.txtPayAmount.Name = "txtPayAmount";
-            this.txtPayAmount.Size = new System.Drawing.Size(100, 20);
+            this.txtPayAmount.Size = new System.Drawing.Size(100, 30);
             this.txtPayAmount.TabIndex = 28;
             // 
             // lblMethodCap
@@ -510,7 +529,7 @@ namespace ClinicSystem.UI.Pages
             this.lblMethodCap.AutoSize = true;
             this.lblMethodCap.Location = new System.Drawing.Point(112, 98);
             this.lblMethodCap.Name = "lblMethodCap";
-            this.lblMethodCap.Size = new System.Drawing.Size(43, 13);
+            this.lblMethodCap.Size = new System.Drawing.Size(70, 23);
             this.lblMethodCap.TabIndex = 29;
             this.lblMethodCap.Tag = "muted";
             this.lblMethodCap.Text = "Method";
@@ -528,7 +547,7 @@ namespace ClinicSystem.UI.Pages
             "Bank transfer"});
             this.cmbMethod.Location = new System.Drawing.Point(112, 116);
             this.cmbMethod.Name = "cmbMethod";
-            this.cmbMethod.Size = new System.Drawing.Size(196, 21);
+            this.cmbMethod.Size = new System.Drawing.Size(196, 31);
             this.cmbMethod.TabIndex = 30;
             // 
             // lblPayDateCap
@@ -536,7 +555,7 @@ namespace ClinicSystem.UI.Pages
             this.lblPayDateCap.AutoSize = true;
             this.lblPayDateCap.Location = new System.Drawing.Point(0, 152);
             this.lblPayDateCap.Name = "lblPayDateCap";
-            this.lblPayDateCap.Size = new System.Drawing.Size(72, 13);
+            this.lblPayDateCap.Size = new System.Drawing.Size(115, 23);
             this.lblPayDateCap.TabIndex = 31;
             this.lblPayDateCap.Tag = "muted";
             this.lblPayDateCap.Text = "Payment date";
@@ -546,7 +565,7 @@ namespace ClinicSystem.UI.Pages
             this.dtpPayDate.Format = System.Windows.Forms.DateTimePickerFormat.Short;
             this.dtpPayDate.Location = new System.Drawing.Point(0, 170);
             this.dtpPayDate.Name = "dtpPayDate";
-            this.dtpPayDate.Size = new System.Drawing.Size(130, 20);
+            this.dtpPayDate.Size = new System.Drawing.Size(130, 30);
             this.dtpPayDate.TabIndex = 32;
             // 
             // btnRecordPayment
@@ -585,8 +604,9 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.cardList);
             this.Controls.Add(this.pnlGapV);
             this.Controls.Add(this.cardInvoice);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucBilling";
-            this.Size = new System.Drawing.Size(1207, 548);
+            this.Size = new System.Drawing.Size(1428, 728);
             this.cardList.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvInvoices)).EndInit();
             this.cardInvoice.ResumeLayout(false);

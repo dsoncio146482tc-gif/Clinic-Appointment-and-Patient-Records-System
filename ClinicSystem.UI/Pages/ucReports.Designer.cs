@@ -57,7 +57,7 @@ namespace ClinicSystem.UI.Pages
             this.cardGrid.Location = new System.Drawing.Point(0, 246);
             this.cardGrid.Name = "cardGrid";
             this.cardGrid.Padding = new System.Windows.Forms.Padding(16);
-            this.cardGrid.Size = new System.Drawing.Size(1207, 302);
+            this.cardGrid.Size = new System.Drawing.Size(1428, 482);
             this.cardGrid.TabIndex = 0;
             // 
             // dgvReport
@@ -66,6 +66,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvReport.AllowUserToDeleteRows = false;
             this.dgvReport.AllowUserToResizeRows = false;
             this.dgvReport.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvReport.ColumnHeadersHeight = 29;
             this.dgvReport.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colDate,
             this.colProvider,
@@ -76,20 +77,23 @@ namespace ClinicSystem.UI.Pages
             this.dgvReport.MultiSelect = false;
             this.dgvReport.Name = "dgvReport";
             this.dgvReport.ReadOnly = true;
+            this.dgvReport.RowHeadersWidth = 51;
             this.dgvReport.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvReport.Size = new System.Drawing.Size(1175, 234);
+            this.dgvReport.Size = new System.Drawing.Size(1396, 414);
             this.dgvReport.TabIndex = 5;
             // 
             // colDate
             // 
             this.colDate.FillWeight = 60F;
             this.colDate.HeaderText = "Date";
+            this.colDate.MinimumWidth = 6;
             this.colDate.Name = "colDate";
             this.colDate.ReadOnly = true;
             // 
             // colProvider
             // 
             this.colProvider.HeaderText = "Provider";
+            this.colProvider.MinimumWidth = 6;
             this.colProvider.Name = "colProvider";
             this.colProvider.ReadOnly = true;
             // 
@@ -97,6 +101,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colStatus.FillWeight = 80F;
             this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 6;
             this.colStatus.Name = "colStatus";
             this.colStatus.ReadOnly = true;
             // 
@@ -104,6 +109,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colCount.FillWeight = 40F;
             this.colCount.HeaderText = "Count";
+            this.colCount.MinimumWidth = 6;
             this.colCount.Name = "colCount";
             this.colCount.ReadOnly = true;
             // 
@@ -112,7 +118,7 @@ namespace ClinicSystem.UI.Pages
             this.lblResultTitle.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblResultTitle.Location = new System.Drawing.Point(16, 16);
             this.lblResultTitle.Name = "lblResultTitle";
-            this.lblResultTitle.Size = new System.Drawing.Size(1175, 36);
+            this.lblResultTitle.Size = new System.Drawing.Size(1396, 36);
             this.lblResultTitle.TabIndex = 6;
             this.lblResultTitle.Tag = "cardtitle";
             this.lblResultTitle.Text = "Daily schedule";
@@ -122,7 +128,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlGap2.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlGap2.Location = new System.Drawing.Point(0, 230);
             this.pnlGap2.Name = "pnlGap2";
-            this.pnlGap2.Size = new System.Drawing.Size(1207, 16);
+            this.pnlGap2.Size = new System.Drawing.Size(1428, 16);
             this.pnlGap2.TabIndex = 1;
             // 
             // tlpStats
@@ -139,7 +145,7 @@ namespace ClinicSystem.UI.Pages
             this.tlpStats.Name = "tlpStats";
             this.tlpStats.RowCount = 1;
             this.tlpStats.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpStats.Size = new System.Drawing.Size(1207, 126);
+            this.tlpStats.Size = new System.Drawing.Size(1428, 126);
             this.tlpStats.TabIndex = 2;
             // 
             // statTotal
@@ -150,7 +156,7 @@ namespace ClinicSystem.UI.Pages
             this.statTotal.Location = new System.Drawing.Point(0, 0);
             this.statTotal.Margin = new System.Windows.Forms.Padding(0, 0, 16, 0);
             this.statTotal.Name = "statTotal";
-            this.statTotal.Size = new System.Drawing.Size(386, 126);
+            this.statTotal.Size = new System.Drawing.Size(459, 126);
             this.statTotal.TabIndex = 7;
             this.statTotal.Title = "Appointments in Range";
             this.statTotal.Value = "86";
@@ -160,10 +166,10 @@ namespace ClinicSystem.UI.Pages
             this.statMissed.AccentColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(153)))), ((int)(((byte)(74)))));
             this.statMissed.Caption = "Sample data only";
             this.statMissed.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.statMissed.Location = new System.Drawing.Point(402, 0);
+            this.statMissed.Location = new System.Drawing.Point(475, 0);
             this.statMissed.Margin = new System.Windows.Forms.Padding(0, 0, 16, 0);
             this.statMissed.Name = "statMissed";
-            this.statMissed.Size = new System.Drawing.Size(386, 126);
+            this.statMissed.Size = new System.Drawing.Size(459, 126);
             this.statMissed.TabIndex = 8;
             this.statMissed.Title = "Cancellations / No Shows";
             this.statMissed.Value = "9";
@@ -173,10 +179,10 @@ namespace ClinicSystem.UI.Pages
             this.statBilling.AccentColor = System.Drawing.Color.FromArgb(((int)(((byte)(39)))), ((int)(((byte)(174)))), ((int)(((byte)(96)))));
             this.statBilling.Caption = "Sample data only";
             this.statBilling.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.statBilling.Location = new System.Drawing.Point(804, 0);
+            this.statBilling.Location = new System.Drawing.Point(950, 0);
             this.statBilling.Margin = new System.Windows.Forms.Padding(0);
             this.statBilling.Name = "statBilling";
-            this.statBilling.Size = new System.Drawing.Size(403, 126);
+            this.statBilling.Size = new System.Drawing.Size(478, 126);
             this.statBilling.TabIndex = 9;
             this.statBilling.Title = "Billing Total";
             this.statBilling.Value = "₱48,500";
@@ -186,7 +192,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlGap1.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlGap1.Location = new System.Drawing.Point(0, 88);
             this.pnlGap1.Name = "pnlGap1";
-            this.pnlGap1.Size = new System.Drawing.Size(1207, 16);
+            this.pnlGap1.Size = new System.Drawing.Size(1428, 16);
             this.pnlGap1.TabIndex = 3;
             // 
             // cardToolbar
@@ -207,7 +213,7 @@ namespace ClinicSystem.UI.Pages
             this.cardToolbar.Location = new System.Drawing.Point(0, 0);
             this.cardToolbar.Name = "cardToolbar";
             this.cardToolbar.Padding = new System.Windows.Forms.Padding(16);
-            this.cardToolbar.Size = new System.Drawing.Size(1207, 88);
+            this.cardToolbar.Size = new System.Drawing.Size(1428, 88);
             this.cardToolbar.TabIndex = 4;
             // 
             // lblReportType
@@ -215,7 +221,7 @@ namespace ClinicSystem.UI.Pages
             this.lblReportType.AutoSize = true;
             this.lblReportType.Location = new System.Drawing.Point(16, 10);
             this.lblReportType.Name = "lblReportType";
-            this.lblReportType.Size = new System.Drawing.Size(39, 13);
+            this.lblReportType.Size = new System.Drawing.Size(61, 23);
             this.lblReportType.TabIndex = 10;
             this.lblReportType.Tag = "muted";
             this.lblReportType.Text = "Report";
@@ -228,7 +234,7 @@ namespace ClinicSystem.UI.Pages
             "Daily schedule"});
             this.cmbReportType.Location = new System.Drawing.Point(16, 32);
             this.cmbReportType.Name = "cmbReportType";
-            this.cmbReportType.Size = new System.Drawing.Size(180, 21);
+            this.cmbReportType.Size = new System.Drawing.Size(180, 31);
             this.cmbReportType.TabIndex = 11;
             // 
             // lblProvider
@@ -236,7 +242,7 @@ namespace ClinicSystem.UI.Pages
             this.lblProvider.AutoSize = true;
             this.lblProvider.Location = new System.Drawing.Point(206, 10);
             this.lblProvider.Name = "lblProvider";
-            this.lblProvider.Size = new System.Drawing.Size(46, 13);
+            this.lblProvider.Size = new System.Drawing.Size(73, 23);
             this.lblProvider.TabIndex = 12;
             this.lblProvider.Tag = "muted";
             this.lblProvider.Text = "Provider";
@@ -252,7 +258,7 @@ namespace ClinicSystem.UI.Pages
             "Dr. Sample Three"});
             this.cmbProvider.Location = new System.Drawing.Point(206, 32);
             this.cmbProvider.Name = "cmbProvider";
-            this.cmbProvider.Size = new System.Drawing.Size(140, 21);
+            this.cmbProvider.Size = new System.Drawing.Size(140, 31);
             this.cmbProvider.TabIndex = 13;
             // 
             // lblFrom
@@ -260,7 +266,7 @@ namespace ClinicSystem.UI.Pages
             this.lblFrom.AutoSize = true;
             this.lblFrom.Location = new System.Drawing.Point(358, 10);
             this.lblFrom.Name = "lblFrom";
-            this.lblFrom.Size = new System.Drawing.Size(30, 13);
+            this.lblFrom.Size = new System.Drawing.Size(49, 23);
             this.lblFrom.TabIndex = 14;
             this.lblFrom.Tag = "muted";
             this.lblFrom.Text = "From";
@@ -270,7 +276,7 @@ namespace ClinicSystem.UI.Pages
             this.dtpFrom.Format = System.Windows.Forms.DateTimePickerFormat.Short;
             this.dtpFrom.Location = new System.Drawing.Point(358, 32);
             this.dtpFrom.Name = "dtpFrom";
-            this.dtpFrom.Size = new System.Drawing.Size(104, 20);
+            this.dtpFrom.Size = new System.Drawing.Size(104, 30);
             this.dtpFrom.TabIndex = 15;
             // 
             // lblTo
@@ -278,7 +284,7 @@ namespace ClinicSystem.UI.Pages
             this.lblTo.AutoSize = true;
             this.lblTo.Location = new System.Drawing.Point(472, 10);
             this.lblTo.Name = "lblTo";
-            this.lblTo.Size = new System.Drawing.Size(20, 13);
+            this.lblTo.Size = new System.Drawing.Size(27, 23);
             this.lblTo.TabIndex = 16;
             this.lblTo.Tag = "muted";
             this.lblTo.Text = "To";
@@ -288,7 +294,7 @@ namespace ClinicSystem.UI.Pages
             this.dtpTo.Format = System.Windows.Forms.DateTimePickerFormat.Short;
             this.dtpTo.Location = new System.Drawing.Point(472, 32);
             this.dtpTo.Name = "dtpTo";
-            this.dtpTo.Size = new System.Drawing.Size(104, 20);
+            this.dtpTo.Size = new System.Drawing.Size(104, 30);
             this.dtpTo.TabIndex = 17;
             // 
             // btnView
@@ -297,7 +303,7 @@ namespace ClinicSystem.UI.Pages
             this.btnView.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnView.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnView.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
-            this.btnView.Location = new System.Drawing.Point(1007, 24);
+            this.btnView.Location = new System.Drawing.Point(1228, 24);
             this.btnView.Name = "btnView";
             this.btnView.Size = new System.Drawing.Size(96, 38);
             this.btnView.TabIndex = 18;
@@ -312,7 +318,7 @@ namespace ClinicSystem.UI.Pages
             this.btnPrint.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnPrint.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnPrint.Kind = ClinicSystem.UI.Controls.ButtonKind.Secondary;
-            this.btnPrint.Location = new System.Drawing.Point(1111, 24);
+            this.btnPrint.Location = new System.Drawing.Point(1332, 24);
             this.btnPrint.Name = "btnPrint";
             this.btnPrint.Size = new System.Drawing.Size(80, 38);
             this.btnPrint.TabIndex = 19;
@@ -327,8 +333,9 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.tlpStats);
             this.Controls.Add(this.pnlGap1);
             this.Controls.Add(this.cardToolbar);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucReports";
-            this.Size = new System.Drawing.Size(1207, 548);
+            this.Size = new System.Drawing.Size(1428, 728);
             this.cardGrid.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvReport)).EndInit();
             this.tlpStats.ResumeLayout(false);

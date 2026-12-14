@@ -1,71 +1,526 @@
+
 using System;
+using System.Data;
+using System.Data.SqlClient;
 using System.Windows.Forms;
 using ClinicSystem.UI.Theme;
+using ClinicSystem.UI.Data;
 
 namespace ClinicSystem.UI.Forms
 {
-    /// <summary>
-    /// Update patient profile and consent (Receptionist). Shows the patient's details, profile
-    /// (allergies, medical history, notes) and appointment history. Visit notes are not shown here.
-    /// </summary>
     public partial class frmPatientProfile : Form
     {
-        public frmPatientProfile() : this("P-0000", "Patient Name", "01/01/2000", "-", "-", "Yes", "Active")
+        private readonly int patientId;
+
+        // Default constructor for Windows Forms Designer.
+        public frmPatientProfile() : this(0)
         {
         }
 
-        public frmPatientProfile(string number, string name, string birth, string contact, string emergency, string consent, string status)
+        // Constructor for an actual database patient.
+        public frmPatientProfile(int id)
         {
             InitializeComponent();
             ThemeHelper.Apply(this);
 
-            lblPatientName.Text = name;
-            lblPatientMeta.Text = number + "  |  " + status;
+            patientId = id;
 
-            string first, last;
-            SplitName(name, out first, out last);
-            txtFirstName.Text = first;
-            txtLastName.Text = last;
+            dgvAppts.ReadOnly = true;
+            dgvAppts.AllowUserToAddRows = false;
+            dgvAppts.AllowUserToDeleteRows = false;
+            dgvAppts.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
+            dgvAppts.MultiSelect = false;
+            dgvAppts.AutoGenerateColumns = false;
 
-            DateTime parsed;
-            if (DateTime.TryParse(birth, out parsed)) dtpBirthDate.Value = parsed;
-            txtContact.Text = contact;
+            ThemeHelper.EnableStatusColors(
+                dgvAppts,
+                "colApptStatus");
 
-            // The grid shows "Name, number"; the profile keeps them in two fields.
-            int comma = emergency.IndexOf(',');
-            txtEmName.Text = comma > 0 ? emergency.Substring(0, comma).Trim() : emergency;
-            txtEmNumber.Text = comma > 0 ? emergency.Substring(comma + 1).Trim() : "";
-
-            chkConsent.Checked = consent == "Yes";
-            dtpConsentDate.Value = DateTime.Today.AddYears(-1);
-            chkActive.Checked = status == "Active";
-
-            txtAllergies.Text = "Sample: no known drug allergies.";
-            txtHistory.Text = "Sample medical history text.";
-            txtNotes.Text = "Sample notes text.";
-
-            GridHelper.Fill(dgvAppts, DemoData.AppointmentHistory());
-            ThemeHelper.EnableStatusColors(dgvAppts, "colApptStatus");
+            if (patientId > 0)
+            {
+                LoadPatientProfile();
+            }
         }
 
-        /// <summary>Splits a display name such as "Sample Patient One" into first name "Sample Patient" and last name "One".</summary>
-        private static void SplitName(string fullName, out string first, out string last)
+        // LOAD PATIENT INFORMATION
+        private void LoadPatientProfile()
+        {
+            try
+            {
+                using (SqlConnection connection =
+                       DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    string query = @"
+                        SELECT
+                            p.PatientNumber,
+                            p.FullName,
+                            p.DateOfBirth,
+                            p.ContactNumber,
+                            p.EmergencyContactName,
+                            p.EmergencyContactNumber,
+                            p.ConsentGiven,
+                            p.ConsentDate,
+                            p.IsActive,
+                            pp.Allergies,
+                            pp.MedicalHistory,
+                            pp.Notes
+                        FROM dbo.Patients p
+                        LEFT JOIN dbo.PatientProfiles pp
+                            ON p.PatientId = pp.PatientId
+                        WHERE p.PatientId = @PatientId;";
+
+                    using (SqlCommand command =
+                           new SqlCommand(query, connection))
+                    {
+                        command.Parameters.Add(
+                            "@PatientId", SqlDbType.Int).Value =
+                            patientId;
+
+                        using (SqlDataReader reader =
+                               command.ExecuteReader())
+                        {
+                            if (!reader.Read())
+                            {
+                                MessageBox.Show(
+                                    "Patient record was not found.",
+                                    "Patient Profile",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Warning);
+
+                                Close();
+                                return;
+                            }
+
+                            string number =
+                                Convert.ToString(reader["PatientNumber"]);
+
+                            string name =
+                                Convert.ToString(reader["FullName"]);
+
+                            bool active =
+                                Convert.ToBoolean(reader["IsActive"]);
+
+                            lblPatientName.Text = name;
+
+                            lblPatientMeta.Text =
+                                number + "  |  " +
+                                (active ? "Active" : "Inactive");
+
+                            SplitName(
+                                name,
+                                out string first,
+                                out string last);
+
+                            txtFirstName.Text = first;
+                            txtLastName.Text = last;
+
+                            dtpBirthDate.Value =
+                                Convert.ToDateTime(reader["DateOfBirth"]);
+
+                            txtContact.Text =
+                                Convert.ToString(reader["ContactNumber"]);
+
+                            txtEmName.Text =
+                                Convert.ToString(reader["EmergencyContactName"]);
+
+                            txtEmNumber.Text =
+                                Convert.ToString(reader["EmergencyContactNumber"]);
+
+                            chkConsent.Checked =
+                                Convert.ToBoolean(reader["ConsentGiven"]);
+
+                            if (reader["ConsentDate"] != DBNull.Value)
+                            {
+                                dtpConsentDate.Value =
+                                    Convert.ToDateTime(reader["ConsentDate"]);
+                            }
+
+                            chkActive.Checked = active;
+
+                            txtAllergies.Text =
+                                reader["Allergies"] == DBNull.Value
+                                ? ""
+                                : Convert.ToString(reader["Allergies"]);
+
+                            txtHistory.Text =
+                                reader["MedicalHistory"] == DBNull.Value
+                                ? ""
+                                : Convert.ToString(reader["MedicalHistory"]);
+
+                            txtNotes.Text =
+                                reader["Notes"] == DBNull.Value
+                                ? ""
+                                : Convert.ToString(reader["Notes"]);
+                        }
+                    }
+                }
+
+                // Load actual appointment history from SQL Server.
+                LoadAppointmentHistory();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load patient profile.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        // LOAD PATIENT APPOINTMENT HISTORY
+        private void LoadAppointmentHistory()
+        {
+            try
+            {
+                dgvAppts.Rows.Clear();
+
+                using (SqlConnection connection =
+                       DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    string query = @"
+                        SELECT
+                            a.StartTime,
+                            u.FullName AS ProviderName,
+                            t.TypeName,
+                            s.StatusName
+                        FROM dbo.Appointments a
+                        INNER JOIN dbo.Providers p
+                            ON a.ProviderId = p.ProviderId
+                        INNER JOIN dbo.Users u
+                            ON p.UserId = u.UserId
+                        INNER JOIN dbo.AppointmentTypes t
+                            ON a.TypeId = t.TypeId
+                        INNER JOIN dbo.AppointmentStatuses s
+                            ON a.StatusId = s.StatusId
+                        WHERE a.PatientId = @PatientId
+                        ORDER BY a.StartTime DESC;";
+
+                    using (SqlCommand command =
+                           new SqlCommand(query, connection))
+                    {
+                        command.Parameters.Add(
+                            "@PatientId", SqlDbType.Int).Value =
+                            patientId;
+
+                        using (SqlDataReader reader =
+                               command.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                DateTime appointmentDate =
+                                    Convert.ToDateTime(reader["StartTime"]);
+
+                                int rowIndex = dgvAppts.Rows.Add(
+                                    appointmentDate.ToString("MMM dd, yyyy hh:mm tt"),
+                                    Convert.ToString(reader["ProviderName"]),
+                                    Convert.ToString(reader["TypeName"]),
+                                    Convert.ToString(reader["StatusName"]));
+
+                                dgvAppts.Rows[rowIndex].Tag =
+                                    appointmentDate;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load appointment history.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        // SPLIT FULL NAME
+        private static void SplitName(
+            string fullName,
+            out string first,
+            out string last)
         {
             string name = (fullName ?? "").Trim();
+
             int space = name.LastIndexOf(' ');
-            first = space < 0 ? name : name.Substring(0, space).Trim();
-            last = space < 0 ? "" : name.Substring(space + 1).Trim();
+
+            first = space < 0
+                ? name
+                : name.Substring(0, space).Trim();
+
+            last = space < 0
+                ? ""
+                : name.Substring(space + 1).Trim();
         }
 
+        // SAVE PATIENT PROFILE
         private void btnSaveProfile_Click(object sender, EventArgs e)
         {
-            if (txtFirstName.Text.Trim() == "" || txtLastName.Text.Trim() == "" || txtContact.Text.Trim() == "")
+            string firstName = txtFirstName.Text.Trim();
+            string lastName = txtLastName.Text.Trim();
+            string fullName = firstName + " " + lastName;
+
+            string contact = txtContact.Text.Trim();
+            string emergencyName = txtEmName.Text.Trim();
+            string emergencyNumber = txtEmNumber.Text.Trim();
+
+            string allergies = txtAllergies.Text.Trim();
+            string history = txtHistory.Text.Trim();
+            string notes = txtNotes.Text.Trim();
+
+            if (patientId <= 0)
             {
-                MessageBox.Show("Please enter the first name, last name and the contact number.", "Missing information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "Invalid patient record.",
+                    "Save Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
-            MessageBox.Show("UI prototype: the profile was not saved because no database is connected yet.", "Save", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (firstName == "" || lastName == "" || contact == "")
+            {
+                MessageBox.Show(
+                    "Please enter the first name, last name and contact number.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (emergencyName == "" || emergencyNumber == "")
+            {
+                MessageBox.Show(
+                    "Please enter the emergency contact name and number.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (fullName.Length > 100 ||
+                contact.Length > 30 ||
+                emergencyName.Length > 100 ||
+                emergencyNumber.Length > 30 ||
+                allergies.Length > 500 ||
+                history.Length > 1000 ||
+                notes.Length > 1000)
+            {
+                MessageBox.Show(
+                    "One or more fields exceed the allowed character limit.",
+                    "Invalid Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            using (SqlConnection connection =
+                   DatabaseConnection.GetConnection())
+            {
+                SqlTransaction transaction = null;
+
+                try
+                {
+                    connection.Open();
+                    transaction = connection.BeginTransaction();
+
+                    string patientQuery = @"
+                        UPDATE dbo.Patients
+                        SET
+                            FullName = @FullName,
+                            DateOfBirth = @DateOfBirth,
+                            ContactNumber = @ContactNumber,
+                            EmergencyContactName = @EmergencyContactName,
+                            EmergencyContactNumber = @EmergencyContactNumber,
+                            ConsentGiven = @ConsentGiven,
+                            ConsentDate = @ConsentDate,
+                            IsActive = @IsActive
+                        WHERE PatientId = @PatientId;";
+
+                    using (SqlCommand command =
+                           new SqlCommand(
+                               patientQuery,
+                               connection,
+                               transaction))
+                    {
+                        command.Parameters.Add(
+                            "@FullName", SqlDbType.NVarChar, 100).Value =
+                            fullName;
+
+                        command.Parameters.Add(
+                            "@DateOfBirth", SqlDbType.Date).Value =
+                            dtpBirthDate.Value.Date;
+
+                        command.Parameters.Add(
+                            "@ContactNumber", SqlDbType.NVarChar, 30).Value =
+                            contact;
+
+                        command.Parameters.Add(
+                            "@EmergencyContactName",
+                            SqlDbType.NVarChar, 100).Value =
+                            emergencyName;
+
+                        command.Parameters.Add(
+                            "@EmergencyContactNumber",
+                            SqlDbType.NVarChar, 30).Value =
+                            emergencyNumber;
+
+                        command.Parameters.Add(
+                            "@ConsentGiven", SqlDbType.Bit).Value =
+                            chkConsent.Checked;
+
+                        command.Parameters.Add(
+                            "@ConsentDate", SqlDbType.Date).Value =
+                            chkConsent.Checked
+                            ? (object)dtpConsentDate.Value.Date
+                            : DBNull.Value;
+
+                        command.Parameters.Add(
+                            "@IsActive", SqlDbType.Bit).Value =
+                            chkActive.Checked;
+
+                        command.Parameters.Add(
+                            "@PatientId", SqlDbType.Int).Value =
+                            patientId;
+
+                        if (command.ExecuteNonQuery() == 0)
+                        {
+                            throw new Exception(
+                                "Patient record could not be found.");
+                        }
+                    }
+
+                    string checkQuery = @"
+                        SELECT COUNT(*)
+                        FROM dbo.PatientProfiles
+                        WHERE PatientId = @PatientId;";
+
+                    int profileExists;
+
+                    using (SqlCommand command =
+                           new SqlCommand(
+                               checkQuery,
+                               connection,
+                               transaction))
+                    {
+                        command.Parameters.Add(
+                            "@PatientId", SqlDbType.Int).Value =
+                            patientId;
+
+                        profileExists =
+                            Convert.ToInt32(command.ExecuteScalar());
+                    }
+
+                    string profileQuery;
+
+                    if (profileExists > 0)
+                    {
+                        profileQuery = @"
+                            UPDATE dbo.PatientProfiles
+                            SET
+                                Allergies = @Allergies,
+                                MedicalHistory = @MedicalHistory,
+                                Notes = @Notes
+                            WHERE PatientId = @PatientId;";
+                    }
+                    else
+                    {
+                        profileQuery = @"
+                            INSERT INTO dbo.PatientProfiles
+                            (
+                                PatientId,
+                                Allergies,
+                                MedicalHistory,
+                                Notes
+                            )
+                            VALUES
+                            (
+                                @PatientId,
+                                @Allergies,
+                                @MedicalHistory,
+                                @Notes
+                            );";
+                    }
+
+                    using (SqlCommand command =
+                           new SqlCommand(
+                               profileQuery,
+                               connection,
+                               transaction))
+                    {
+                        command.Parameters.Add(
+                            "@PatientId", SqlDbType.Int).Value =
+                            patientId;
+
+                        command.Parameters.Add(
+                            "@Allergies", SqlDbType.NVarChar, 500).Value =
+                            string.IsNullOrWhiteSpace(allergies)
+                            ? (object)DBNull.Value
+                            : allergies;
+
+                        command.Parameters.Add(
+                            "@MedicalHistory", SqlDbType.NVarChar, 1000).Value =
+                            string.IsNullOrWhiteSpace(history)
+                            ? (object)DBNull.Value
+                            : history;
+
+                        command.Parameters.Add(
+                            "@Notes", SqlDbType.NVarChar, 1000).Value =
+                            string.IsNullOrWhiteSpace(notes)
+                            ? (object)DBNull.Value
+                            : notes;
+
+                        command.ExecuteNonQuery();
+                    }
+
+                    transaction.Commit();
+
+                    lblPatientName.Text = fullName;
+
+                    lblPatientMeta.Text =
+                        lblPatientMeta.Text.Split('|')[0].Trim() +
+                        "  |  " +
+                        (chkActive.Checked ? "Active" : "Inactive");
+
+                    MessageBox.Show(
+                        "Patient profile successfully updated!",
+                        "Save Successful",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
+                    LoadAppointmentHistory();
+                }
+                catch (Exception ex)
+                {
+                    if (transaction != null)
+                    {
+                        try
+                        {
+                            transaction.Rollback();
+                        }
+                        catch
+                        {
+                            // Preserve original error.
+                        }
+                    }
+
+                    MessageBox.Show(
+                        "Unable to save patient profile.\n\n" + ex.Message,
+                        "Database Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+                finally
+                {
+                    if (transaction != null)
+                        transaction.Dispose();
+                }
+            }
         }
 
         private void btnClose_Click(object sender, EventArgs e)

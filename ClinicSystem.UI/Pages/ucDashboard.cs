@@ -1,13 +1,19 @@
+
 using System;
+using System.Data.SqlClient;
 using System.Windows.Forms;
 using ClinicSystem.UI.Theme;
+using ClinicSystem.UI.Data;
 
 namespace ClinicSystem.UI.Pages
 {
-    /// <summary>Dashboard: today's schedule and waiting patients as alerts, with cards that fit the role.</summary>
     public partial class ucDashboard : BasePage
     {
-        public ucDashboard() : this(UserRole.Receptionist)
+        private readonly UserRole _role;
+        private readonly int _userId;
+        private int _providerId;
+
+        public ucDashboard() : this(UiSession.Role)
         {
         }
 
@@ -16,45 +22,401 @@ namespace ClinicSystem.UI.Pages
             InitializeComponent();
             ThemeHelper.ApplyTo(this);
 
+            _role = role;
+            _userId = UiSession.UserId;
+
             PageTitle = "Dashboard";
             PageBreadcrumb = "Home  /  Dashboard";
 
-            switch (role)
-            {
-                case UserRole.Administrator:
-                    SetCards("Today's Appointments", "24", "Active Providers", "2", "Active Users", "4", "Billing Today", "\u20B118,400");
-                    break;
-                case UserRole.Provider:
-                    SetCards("My Appointments Today", "9", "Waiting for Me", "1", "Completed Today", "4", "Notes to Complete", "2");
-                    break;
-                default:
-                    SetCards("Today's Appointments", "24", "Waiting Patients", "2", "Checked In", "5", "Unpaid Invoices", "7");
-                    break;
-            }
-
-            GridHelper.Fill(dgvSchedule, ScheduleFor(role));
-            GridHelper.Fill(dgvWaiting, DemoData.Waiting());
-            ThemeHelper.EnableStatusColors(dgvSchedule, "colStatus");
+            ConfigureGrids();
+            LoadDashboard();
         }
 
-        private static object[][] ScheduleFor(UserRole role)
+        private void ConfigureGrids()
         {
-            // Time, Patient, Provider, Status
-            var rows = new System.Collections.Generic.List<object[]>();
-            foreach (object[] r in DemoData.TodaySchedule())
-            {
-                if (role == UserRole.Provider && (string)r[2] != "Dr. Sample One") continue;
-                rows.Add(new object[] { r[0], r[1], r[2], r[4] });
-            }
-            return rows.ToArray();
+            dgvSchedule.Rows.Clear();
+            dgvSchedule.AutoGenerateColumns = false;
+            dgvSchedule.ReadOnly = true;
+            dgvSchedule.AllowUserToAddRows = false;
+
+            dgvWaiting.Rows.Clear();
+            dgvWaiting.AutoGenerateColumns = false;
+            dgvWaiting.ReadOnly = true;
+            dgvWaiting.AllowUserToAddRows = false;
         }
 
-        private void SetCards(string t1, string v1, string t2, string v2, string t3, string v3, string t4, string v4)
+        private void LoadDashboard()
         {
-            statOne.Title = t1; statOne.Value = v1;
-            statTwo.Title = t2; statTwo.Value = v2;
-            statThree.Title = t3; statThree.Value = v3;
-            statFour.Title = t4; statFour.Value = v4;
+            try
+            {
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    if (_role == UserRole.Provider)
+                    {
+                        _providerId = GetProviderId(connection);
+                    }
+
+                    LoadStatistics(connection);
+                    LoadTodaySchedule(connection);
+                    LoadWaitingPatients(connection);
+                }
+
+                ThemeHelper.EnableStatusColors(
+                    dgvSchedule, "colStatus");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load dashboard data:\n\n" + ex.Message,
+                    "Dashboard Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private int GetProviderId(SqlConnection connection)
+        {
+            using (SqlCommand command = new SqlCommand(
+                @"SELECT ProviderId
+                  FROM dbo.Providers
+                  WHERE UserId = @UserId
+                  AND IsActive = 1",
+                connection))
+            {
+                command.Parameters.AddWithValue(
+                    "@UserId", _userId);
+
+                object result = command.ExecuteScalar();
+
+                if (result == null || result == DBNull.Value)
+                {
+                    throw new Exception(
+                        "The logged-in provider does not have an active provider record.");
+                }
+
+                return Convert.ToInt32(result);
+            }
+        }
+
+        private void LoadStatistics(SqlConnection connection)
+        {
+            int todayAppointments;
+            int waitingPatients;
+            int completedToday;
+            int cancelledNoShow;
+
+            if (_role == UserRole.Provider)
+            {
+                todayAppointments = GetProviderUpcomingCount(connection);
+                waitingPatients = GetAppointmentCount(
+                    connection,
+                    "AND StatusId = 3 AND CheckInTime IS NOT NULL");
+
+                completedToday = GetAppointmentCount(
+                    connection,
+                    "AND StatusId = 5");
+
+                cancelledNoShow = GetAppointmentCount(
+                    connection,
+                    "AND StatusId IN (6, 7)");
+            }
+            else
+            {
+                todayAppointments = GetAppointmentCount(
+                    connection,
+                    "AND StatusId NOT IN (6, 7)");
+
+                waitingPatients = GetAppointmentCount(
+                    connection,
+                    "AND StatusId = 3 AND CheckInTime IS NOT NULL");
+
+                completedToday = GetAppointmentCount(
+                    connection,
+                    "AND StatusId = 5");
+
+                cancelledNoShow = GetAppointmentCount(
+                    connection,
+                    "AND StatusId IN (6, 7)");
+            }
+
+            if (_role == UserRole.Administrator)
+            {
+                int activeProviders = GetScalarCount(
+                    connection,
+                    @"SELECT COUNT(*)
+                      FROM dbo.Providers p
+                      INNER JOIN dbo.Users u
+                        ON p.UserId = u.UserId
+                      WHERE p.IsActive = 1
+                      AND u.IsActive = 1");
+
+                int activeUsers = GetScalarCount(
+                    connection,
+                    @"SELECT COUNT(*)
+                      FROM dbo.Users
+                      WHERE IsActive = 1");
+
+                decimal billingToday = GetBillingToday(connection);
+
+                SetCards(
+                    "Active Providers", activeProviders.ToString(),
+                    "Active Users", activeUsers.ToString(),
+                    "Today's Appointments", todayAppointments.ToString(),
+                    "Billing Today", billingToday.ToString("C2"));
+            }
+            else if (_role == UserRole.Provider)
+            {
+                SetCards(
+                    "Upcoming Appointments", todayAppointments.ToString(),
+                    "Waiting for Me", waitingPatients.ToString(),
+                    "Completed Today", completedToday.ToString(),
+                    "Cancelled / No Show", cancelledNoShow.ToString());
+            }
+            else
+            {
+                SetCards(
+                    "Today's Appointments", todayAppointments.ToString(),
+                    "Waiting Patients", waitingPatients.ToString(),
+                    "Completed Today", completedToday.ToString(),
+                    "Cancelled / No Show", cancelledNoShow.ToString());
+            }
+        }
+
+        private int GetProviderUpcomingCount(SqlConnection connection)
+        {
+            using (SqlCommand command = new SqlCommand(
+                @"SELECT COUNT(*)
+                  FROM dbo.Appointments
+                  WHERE ProviderId = @ProviderId
+                  AND StartTime >= @Now
+                  AND StatusId NOT IN (6, 7)",
+                connection))
+            {
+                command.Parameters.AddWithValue(
+                    "@ProviderId", _providerId);
+
+                command.Parameters.AddWithValue(
+                    "@Now", DateTime.Now);
+
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+        }
+
+        private int GetAppointmentCount(
+            SqlConnection connection,
+            string statusCondition)
+        {
+            string query = @"
+                SELECT COUNT(*)
+                FROM dbo.Appointments
+                WHERE StartTime >= @StartOfDay
+                AND StartTime < @StartOfNextDay "
+                + statusCondition;
+
+            if (_role == UserRole.Provider)
+            {
+                query += " AND ProviderId = @ProviderId";
+            }
+
+            using (SqlCommand command =
+                new SqlCommand(query, connection))
+            {
+                AddDateParameters(command);
+
+                if (_role == UserRole.Provider)
+                {
+                    command.Parameters.AddWithValue(
+                        "@ProviderId", _providerId);
+                }
+
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+        }
+
+        private int GetScalarCount(
+            SqlConnection connection,
+            string query)
+        {
+            using (SqlCommand command =
+                new SqlCommand(query, connection))
+            {
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+        }
+
+        private decimal GetBillingToday(SqlConnection connection)
+        {
+            using (SqlCommand command = new SqlCommand(
+                @"SELECT ISNULL(SUM(Amount), 0)
+                  FROM dbo.Payments
+                  WHERE PaymentDate = @Today",
+                connection))
+            {
+                command.Parameters.AddWithValue(
+                    "@Today", DateTime.Today);
+
+                return Convert.ToDecimal(command.ExecuteScalar());
+            }
+        }
+
+        private void LoadTodaySchedule(SqlConnection connection)
+        {
+            dgvSchedule.Rows.Clear();
+
+            string query = @"
+                SELECT
+                    a.StartTime,
+                    p.FullName AS PatientName,
+                    u.FullName AS ProviderName,
+                    s.StatusName
+                FROM dbo.Appointments a
+                INNER JOIN dbo.Patients p
+                    ON a.PatientId = p.PatientId
+                INNER JOIN dbo.Providers pr
+                    ON a.ProviderId = pr.ProviderId
+                INNER JOIN dbo.Users u
+                    ON pr.UserId = u.UserId
+                INNER JOIN dbo.AppointmentStatuses s
+                    ON a.StatusId = s.StatusId
+                WHERE a.StatusId NOT IN (6, 7)";
+
+            if (_role == UserRole.Provider)
+            {
+                query += @"
+                    AND a.ProviderId = @ProviderId
+                    AND a.StartTime >= @Now";
+            }
+            else
+            {
+                query += @"
+                    AND a.StartTime >= @StartOfDay
+                    AND a.StartTime < @StartOfNextDay";
+            }
+
+            query += " ORDER BY a.StartTime ASC";
+
+            using (SqlCommand command =
+                new SqlCommand(query, connection))
+            {
+                if (_role == UserRole.Provider)
+                {
+                    command.Parameters.AddWithValue(
+                        "@ProviderId", _providerId);
+
+                    command.Parameters.AddWithValue(
+                        "@Now", DateTime.Now);
+                }
+                else
+                {
+                    AddDateParameters(command);
+                }
+
+                using (SqlDataReader reader =
+                    command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        dgvSchedule.Rows.Add(
+                            Convert.ToDateTime(reader["StartTime"])
+                                .ToString("MMM dd, yyyy hh:mm tt"),
+                            reader["PatientName"].ToString(),
+                            reader["ProviderName"].ToString(),
+                            reader["StatusName"].ToString());
+                    }
+                }
+            }
+        }
+
+        private void LoadWaitingPatients(SqlConnection connection)
+        {
+            dgvWaiting.Rows.Clear();
+
+            string query = @"
+                SELECT
+                    p.FullName,
+                    a.CheckInTime
+                FROM dbo.Appointments a
+                INNER JOIN dbo.Patients p
+                    ON a.PatientId = p.PatientId
+                WHERE a.StartTime >= @StartOfDay
+                AND a.StartTime < @StartOfNextDay
+                AND a.StatusId = 3
+                AND a.CheckInTime IS NOT NULL";
+
+            if (_role == UserRole.Provider)
+            {
+                query += " AND a.ProviderId = @ProviderId";
+            }
+
+            query += " ORDER BY a.CheckInTime ASC";
+
+            using (SqlCommand command =
+                new SqlCommand(query, connection))
+            {
+                AddDateParameters(command);
+
+                if (_role == UserRole.Provider)
+                {
+                    command.Parameters.AddWithValue(
+                        "@ProviderId", _providerId);
+                }
+
+                using (SqlDataReader reader =
+                    command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        DateTime checkInTime =
+                            Convert.ToDateTime(reader["CheckInTime"]);
+
+                        int minutes = Math.Max(
+                            0,
+                            (int)(DateTime.Now - checkInTime)
+                                .TotalMinutes);
+
+                        dgvWaiting.Rows.Add(
+                            reader["FullName"].ToString(),
+                            minutes + " min");
+                    }
+                }
+            }
+        }
+
+        private void AddDateParameters(SqlCommand command)
+        {
+            DateTime today = DateTime.Today;
+
+            command.Parameters.AddWithValue(
+                "@StartOfDay", today);
+
+            command.Parameters.AddWithValue(
+                "@StartOfNextDay", today.AddDays(1));
+        }
+
+        private void SetCards(
+            string title1, string value1,
+            string title2, string value2,
+            string title3, string value3,
+            string title4, string value4)
+        {
+            statOne.Title = title1;
+            statOne.Value = value1;
+            statOne.Caption = "Live database data";
+
+            statTwo.Title = title2;
+            statTwo.Value = value2;
+            statTwo.Caption = "Live database data";
+
+            statThree.Title = title3;
+            statThree.Value = value3;
+            statThree.Caption = "Live database data";
+
+            statFour.Title = title4;
+            statFour.Value = value4;
+            statFour.Caption = "Live database data";
         }
     }
 }

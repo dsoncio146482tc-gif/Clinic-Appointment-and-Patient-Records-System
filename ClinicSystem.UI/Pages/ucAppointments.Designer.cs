@@ -53,7 +53,7 @@ namespace ClinicSystem.UI.Pages
             this.cardGrid.Location = new System.Drawing.Point(0, 88);
             this.cardGrid.Name = "cardGrid";
             this.cardGrid.Padding = new System.Windows.Forms.Padding(16);
-            this.cardGrid.Size = new System.Drawing.Size(1207, 460);
+            this.cardGrid.Size = new System.Drawing.Size(1428, 640);
             this.cardGrid.TabIndex = 0;
             // 
             // dgvAppointments
@@ -62,6 +62,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvAppointments.AllowUserToDeleteRows = false;
             this.dgvAppointments.AllowUserToResizeRows = false;
             this.dgvAppointments.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvAppointments.ColumnHeadersHeight = 29;
             this.dgvAppointments.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colDate,
             this.colStart,
@@ -75,14 +76,16 @@ namespace ClinicSystem.UI.Pages
             this.dgvAppointments.MultiSelect = false;
             this.dgvAppointments.Name = "dgvAppointments";
             this.dgvAppointments.ReadOnly = true;
+            this.dgvAppointments.RowHeadersWidth = 51;
             this.dgvAppointments.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvAppointments.Size = new System.Drawing.Size(1175, 376);
+            this.dgvAppointments.Size = new System.Drawing.Size(1396, 556);
             this.dgvAppointments.TabIndex = 1;
             // 
             // colDate
             // 
             this.colDate.FillWeight = 70F;
             this.colDate.HeaderText = "Date";
+            this.colDate.MinimumWidth = 6;
             this.colDate.Name = "colDate";
             this.colDate.ReadOnly = true;
             // 
@@ -90,6 +93,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colStart.FillWeight = 55F;
             this.colStart.HeaderText = "Start";
+            this.colStart.MinimumWidth = 6;
             this.colStart.Name = "colStart";
             this.colStart.ReadOnly = true;
             // 
@@ -97,6 +101,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colEnd.FillWeight = 55F;
             this.colEnd.HeaderText = "End";
+            this.colEnd.MinimumWidth = 6;
             this.colEnd.Name = "colEnd";
             this.colEnd.ReadOnly = true;
             // 
@@ -104,6 +109,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colPatient.FillWeight = 115F;
             this.colPatient.HeaderText = "Patient";
+            this.colPatient.MinimumWidth = 6;
             this.colPatient.Name = "colPatient";
             this.colPatient.ReadOnly = true;
             // 
@@ -111,6 +117,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colProvider.FillWeight = 105F;
             this.colProvider.HeaderText = "Provider";
+            this.colProvider.MinimumWidth = 6;
             this.colProvider.Name = "colProvider";
             this.colProvider.ReadOnly = true;
             // 
@@ -118,6 +125,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colType.FillWeight = 95F;
             this.colType.HeaderText = "Type";
+            this.colType.MinimumWidth = 6;
             this.colType.Name = "colType";
             this.colType.ReadOnly = true;
             // 
@@ -125,6 +133,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colStatus.FillWeight = 80F;
             this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 6;
             this.colStatus.Name = "colStatus";
             this.colStatus.ReadOnly = true;
             // 
@@ -135,9 +144,9 @@ namespace ClinicSystem.UI.Pages
             this.pnlActions.Controls.Add(this.btnCancelAppt);
             this.pnlActions.Controls.Add(this.lblCount);
             this.pnlActions.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlActions.Location = new System.Drawing.Point(16, 392);
+            this.pnlActions.Location = new System.Drawing.Point(16, 572);
             this.pnlActions.Name = "pnlActions";
-            this.pnlActions.Size = new System.Drawing.Size(1175, 52);
+            this.pnlActions.Size = new System.Drawing.Size(1396, 52);
             this.pnlActions.TabIndex = 2;
             // 
             // btnConfirm
@@ -185,7 +194,7 @@ namespace ClinicSystem.UI.Pages
             // lblCount
             // 
             this.lblCount.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.lblCount.Location = new System.Drawing.Point(1035, 12);
+            this.lblCount.Location = new System.Drawing.Point(1256, 12);
             this.lblCount.Name = "lblCount";
             this.lblCount.Size = new System.Drawing.Size(140, 36);
             this.lblCount.TabIndex = 6;
@@ -198,7 +207,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlGap.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlGap.Location = new System.Drawing.Point(0, 72);
             this.pnlGap.Name = "pnlGap";
-            this.pnlGap.Size = new System.Drawing.Size(1207, 16);
+            this.pnlGap.Size = new System.Drawing.Size(1428, 16);
             this.pnlGap.TabIndex = 7;
             // 
             // cardToolbar
@@ -213,7 +222,7 @@ namespace ClinicSystem.UI.Pages
             this.cardToolbar.Location = new System.Drawing.Point(0, 0);
             this.cardToolbar.Name = "cardToolbar";
             this.cardToolbar.Padding = new System.Windows.Forms.Padding(16);
-            this.cardToolbar.Size = new System.Drawing.Size(1207, 72);
+            this.cardToolbar.Size = new System.Drawing.Size(1428, 72);
             this.cardToolbar.TabIndex = 8;
             // 
             // txtSearch
@@ -236,7 +245,7 @@ namespace ClinicSystem.UI.Pages
             "Dr. Sample Three"});
             this.cmbProvider.Location = new System.Drawing.Point(276, 23);
             this.cmbProvider.Name = "cmbProvider";
-            this.cmbProvider.Size = new System.Drawing.Size(150, 21);
+            this.cmbProvider.Size = new System.Drawing.Size(150, 31);
             this.cmbProvider.TabIndex = 10;
             // 
             // cmbStatus
@@ -254,7 +263,7 @@ namespace ClinicSystem.UI.Pages
             "No Show"});
             this.cmbStatus.Location = new System.Drawing.Point(436, 23);
             this.cmbStatus.Name = "cmbStatus";
-            this.cmbStatus.Size = new System.Drawing.Size(140, 21);
+            this.cmbStatus.Size = new System.Drawing.Size(140, 31);
             this.cmbStatus.TabIndex = 11;
             // 
             // btnNew
@@ -263,7 +272,7 @@ namespace ClinicSystem.UI.Pages
             this.btnNew.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnNew.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNew.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
-            this.btnNew.Location = new System.Drawing.Point(1021, 16);
+            this.btnNew.Location = new System.Drawing.Point(1242, 16);
             this.btnNew.Name = "btnNew";
             this.btnNew.Size = new System.Drawing.Size(170, 40);
             this.btnNew.TabIndex = 12;
@@ -276,8 +285,9 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.cardGrid);
             this.Controls.Add(this.pnlGap);
             this.Controls.Add(this.cardToolbar);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucAppointments";
-            this.Size = new System.Drawing.Size(1207, 548);
+            this.Size = new System.Drawing.Size(1428, 728);
             this.cardGrid.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvAppointments)).EndInit();
             this.pnlActions.ResumeLayout(false);

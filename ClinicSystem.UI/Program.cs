@@ -1,3 +1,4 @@
+
 using System;
 using System.Windows.Forms;
 using ClinicSystem.UI.Forms;
@@ -12,19 +13,24 @@ namespace ClinicSystem.UI
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            // Login -> main window. Logout returns to the login form.
+            // Login -> Main Window -> Login after logout.
             while (true)
             {
-                using (var login = new frmLogin())
+                using (frmLogin login = new frmLogin())
                 {
                     if (login.ShowDialog() != DialogResult.OK)
                         return;
                 }
 
-                var main = new frmMain();
-                Application.Run(main);
-                if (!main.LoggedOut)
-                    return;
+                using (frmMain main = new frmMain())
+                {
+                    Application.Run(main);
+
+                    // Exit if the user closed the main window
+                    // instead of selecting Logout.
+                    if (!main.LoggedOut)
+                        return;
+                }
             }
         }
     }

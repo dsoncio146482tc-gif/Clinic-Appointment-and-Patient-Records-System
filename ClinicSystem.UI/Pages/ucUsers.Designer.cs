@@ -49,7 +49,7 @@ namespace ClinicSystem.UI.Pages
             this.cardGrid.Location = new System.Drawing.Point(0, 88);
             this.cardGrid.Name = "cardGrid";
             this.cardGrid.Padding = new System.Windows.Forms.Padding(16);
-            this.cardGrid.Size = new System.Drawing.Size(1207, 460);
+            this.cardGrid.Size = new System.Drawing.Size(1428, 640);
             this.cardGrid.TabIndex = 0;
             // 
             // dgvUsers
@@ -58,6 +58,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvUsers.AllowUserToDeleteRows = false;
             this.dgvUsers.AllowUserToResizeRows = false;
             this.dgvUsers.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvUsers.ColumnHeadersHeight = 29;
             this.dgvUsers.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colFullName,
             this.colUsername,
@@ -69,20 +70,23 @@ namespace ClinicSystem.UI.Pages
             this.dgvUsers.MultiSelect = false;
             this.dgvUsers.Name = "dgvUsers";
             this.dgvUsers.ReadOnly = true;
+            this.dgvUsers.RowHeadersWidth = 51;
             this.dgvUsers.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvUsers.Size = new System.Drawing.Size(1175, 376);
+            this.dgvUsers.Size = new System.Drawing.Size(1396, 556);
             this.dgvUsers.TabIndex = 1;
             // 
             // colFullName
             // 
             this.colFullName.FillWeight = 130F;
             this.colFullName.HeaderText = "Full Name";
+            this.colFullName.MinimumWidth = 6;
             this.colFullName.Name = "colFullName";
             this.colFullName.ReadOnly = true;
             // 
             // colUsername
             // 
             this.colUsername.HeaderText = "Username";
+            this.colUsername.MinimumWidth = 6;
             this.colUsername.Name = "colUsername";
             this.colUsername.ReadOnly = true;
             // 
@@ -90,6 +94,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colRole.FillWeight = 90F;
             this.colRole.HeaderText = "Role";
+            this.colRole.MinimumWidth = 6;
             this.colRole.Name = "colRole";
             this.colRole.ReadOnly = true;
             // 
@@ -97,6 +102,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colStatus.FillWeight = 60F;
             this.colStatus.HeaderText = "Status";
+            this.colStatus.MinimumWidth = 6;
             this.colStatus.Name = "colStatus";
             this.colStatus.ReadOnly = true;
             // 
@@ -104,6 +110,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.colCreated.FillWeight = 80F;
             this.colCreated.HeaderText = "Created";
+            this.colCreated.MinimumWidth = 6;
             this.colCreated.Name = "colCreated";
             this.colCreated.ReadOnly = true;
             // 
@@ -113,9 +120,9 @@ namespace ClinicSystem.UI.Pages
             this.pnlActions.Controls.Add(this.btnToggleActive);
             this.pnlActions.Controls.Add(this.lblCount);
             this.pnlActions.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlActions.Location = new System.Drawing.Point(16, 392);
+            this.pnlActions.Location = new System.Drawing.Point(16, 572);
             this.pnlActions.Name = "pnlActions";
-            this.pnlActions.Size = new System.Drawing.Size(1175, 52);
+            this.pnlActions.Size = new System.Drawing.Size(1396, 52);
             this.pnlActions.TabIndex = 2;
             // 
             // btnEditUser
@@ -149,7 +156,7 @@ namespace ClinicSystem.UI.Pages
             // lblCount
             // 
             this.lblCount.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.lblCount.Location = new System.Drawing.Point(1035, 12);
+            this.lblCount.Location = new System.Drawing.Point(1256, 12);
             this.lblCount.Name = "lblCount";
             this.lblCount.Size = new System.Drawing.Size(140, 36);
             this.lblCount.TabIndex = 5;
@@ -162,7 +169,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlGap.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlGap.Location = new System.Drawing.Point(0, 72);
             this.pnlGap.Name = "pnlGap";
-            this.pnlGap.Size = new System.Drawing.Size(1207, 16);
+            this.pnlGap.Size = new System.Drawing.Size(1428, 16);
             this.pnlGap.TabIndex = 6;
             // 
             // cardToolbar
@@ -176,7 +183,7 @@ namespace ClinicSystem.UI.Pages
             this.cardToolbar.Location = new System.Drawing.Point(0, 0);
             this.cardToolbar.Name = "cardToolbar";
             this.cardToolbar.Padding = new System.Windows.Forms.Padding(16);
-            this.cardToolbar.Size = new System.Drawing.Size(1207, 72);
+            this.cardToolbar.Size = new System.Drawing.Size(1428, 72);
             this.cardToolbar.TabIndex = 7;
             // 
             // txtSearch
@@ -199,7 +206,7 @@ namespace ClinicSystem.UI.Pages
             "Provider"});
             this.cmbRole.Location = new System.Drawing.Point(330, 23);
             this.cmbRole.Name = "cmbRole";
-            this.cmbRole.Size = new System.Drawing.Size(160, 21);
+            this.cmbRole.Size = new System.Drawing.Size(160, 31);
             this.cmbRole.TabIndex = 9;
             // 
             // btnAddUser
@@ -208,7 +215,7 @@ namespace ClinicSystem.UI.Pages
             this.btnAddUser.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnAddUser.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAddUser.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
-            this.btnAddUser.Location = new System.Drawing.Point(1051, 16);
+            this.btnAddUser.Location = new System.Drawing.Point(1272, 16);
             this.btnAddUser.Name = "btnAddUser";
             this.btnAddUser.Size = new System.Drawing.Size(140, 40);
             this.btnAddUser.TabIndex = 10;
@@ -221,8 +228,9 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.cardGrid);
             this.Controls.Add(this.pnlGap);
             this.Controls.Add(this.cardToolbar);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucUsers";
-            this.Size = new System.Drawing.Size(1207, 548);
+            this.Size = new System.Drawing.Size(1428, 728);
             this.cardGrid.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvUsers)).EndInit();
             this.pnlActions.ResumeLayout(false);

@@ -1,16 +1,18 @@
+
 using System;
+using System.Data;
+using System.Data.SqlClient;
 using System.Windows.Forms;
 using ClinicSystem.UI.Forms;
 using ClinicSystem.UI.Theme;
+using ClinicSystem.UI.Data;
 
 namespace ClinicSystem.UI.Pages
 {
-    /// <summary>
-    /// Appointments (Receptionist): book, reschedule, or cancel with a reason, and confirm
-    /// patient requests. Check-in and no-show are on Today's Schedule.
-    /// </summary>
     public partial class ucAppointments : BasePage
     {
+        private DataTable appointmentsTable;
+
         public ucAppointments()
         {
             InitializeComponent();
@@ -19,98 +21,387 @@ namespace ClinicSystem.UI.Pages
             PageTitle = "Appointments";
             PageBreadcrumb = "Home  /  Appointments";
 
-            GridHelper.Fill(dgvAppointments, DemoData.Appointments());
-            ThemeHelper.EnableStatusColors(dgvAppointments, "colStatus");
+            dgvAppointments.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
+            dgvAppointments.MultiSelect = false;
+
+            cmbProvider.Items.Clear();
+            cmbProvider.Items.Add("All providers");
             cmbProvider.SelectedIndex = 0;
+
             cmbStatus.SelectedIndex = 0;
 
             txtSearch.TextChanged += delegate { ApplyFilters(); };
             cmbProvider.SelectedIndexChanged += delegate { ApplyFilters(); };
             cmbStatus.SelectedIndexChanged += delegate { ApplyFilters(); };
-            Load += delegate { ApplyFilters(); };
+
+            Load += delegate
+            {
+                LoadProviders();
+                LoadAppointments();
+            };
+
+            ThemeHelper.EnableStatusColors(dgvAppointments, "colStatus");
+        }
+
+        private void LoadProviders()
+        {
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    const string query = @"
+                        SELECT u.FullName
+                        FROM dbo.Providers p
+                        INNER JOIN dbo.Users u ON p.UserId = u.UserId
+                        WHERE p.IsActive = 1
+                          AND u.IsActive = 1
+                        ORDER BY u.FullName;";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            cmbProvider.Items.Add(
+                                Convert.ToString(reader["FullName"]));
+                        }
+                    }
+                }
+
+                cmbProvider.SelectedIndex = 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load providers.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadAppointments()
+        {
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    const string query = @"
+                        SELECT
+                            a.AppointmentId,
+                            a.PatientId,
+                            a.ProviderId,
+                            a.TypeId,
+                            a.StatusId,
+                            a.StartTime,
+                            a.EndTime,
+                            a.ReasonForVisit,
+                            p.PatientNumber,
+                            p.FullName AS PatientName,
+                            u.FullName AS ProviderName,
+                            t.TypeName,
+                            s.StatusName
+                        FROM dbo.Appointments a
+                        INNER JOIN dbo.Patients p
+                            ON a.PatientId = p.PatientId
+                        INNER JOIN dbo.Providers pr
+                            ON a.ProviderId = pr.ProviderId
+                        INNER JOIN dbo.Users u
+                            ON pr.UserId = u.UserId
+                        INNER JOIN dbo.AppointmentTypes t
+                            ON a.TypeId = t.TypeId
+                        INNER JOIN dbo.AppointmentStatuses s
+                            ON a.StatusId = s.StatusId
+                        ORDER BY a.StartTime DESC;";
+
+                    using (SqlDataAdapter adapter =
+                           new SqlDataAdapter(query, connection))
+                    {
+                        appointmentsTable = new DataTable();
+                        adapter.Fill(appointmentsTable);
+                    }
+                }
+
+                ApplyFilters();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load appointments.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
         private void ApplyFilters()
         {
-            GridHelper.Filter(dgvAppointments, txtSearch.Text, "colStatus", cmbStatus.Text);
+            if (appointmentsTable == null)
+                return;
+
+            dgvAppointments.Rows.Clear();
+
+            string search = txtSearch.Text.Trim().ToLowerInvariant();
+
+            string provider = cmbProvider.SelectedIndex > 0
+                ? cmbProvider.Text
+                : "";
+
+            string status = cmbStatus.SelectedIndex > 0
+                ? cmbStatus.Text
+                : "";
 
             int shown = 0;
-            string provider = cmbProvider.SelectedIndex > 0 ? cmbProvider.Text : "";
-            foreach (DataGridViewRow row in dgvAppointments.Rows)
-            {
-                if (row.Visible && provider.Length > 0 && GridHelper.Cell(row, 4) != provider)
-                    row.Visible = false;
-                if (row.Visible) shown++;
-            }
-            lblCount.Text = shown + " appointment(s)";
-        }
 
-        private string Summary(DataGridViewRow row)
-        {
-            return GridHelper.Cell(row, 3) + "  |  " + GridHelper.Cell(row, 4) + "  |  " + GridHelper.Cell(row, 0) + " " + GridHelper.Cell(row, 1);
+            foreach (DataRow record in appointmentsTable.Rows)
+            {
+                string patientName =
+                    Convert.ToString(record["PatientName"]);
+
+                string patientNumber =
+                    Convert.ToString(record["PatientNumber"]);
+
+                string providerName =
+                    Convert.ToString(record["ProviderName"]);
+
+                string statusName =
+                    Convert.ToString(record["StatusName"]);
+
+                if (search.Length > 0 &&
+                    !patientName.ToLowerInvariant().Contains(search) &&
+                    !patientNumber.ToLowerInvariant().Contains(search) &&
+                    !providerName.ToLowerInvariant().Contains(search))
+                {
+                    continue;
+                }
+
+                if (provider.Length > 0 && providerName != provider)
+                    continue;
+
+                if (status.Length > 0 && statusName != status)
+                    continue;
+
+                DateTime start =
+                    Convert.ToDateTime(record["StartTime"]);
+
+                DateTime end =
+                    Convert.ToDateTime(record["EndTime"]);
+
+                int rowIndex = dgvAppointments.Rows.Add(
+                    start.ToString("MMM dd, yyyy"),
+                    start.ToString("hh:mm tt"),
+                    end.ToString("hh:mm tt"),
+                    patientNumber + " - " + patientName,
+                    providerName,
+                    Convert.ToString(record["TypeName"]),
+                    statusName);
+
+                dgvAppointments.Rows[rowIndex].Tag =
+                    Convert.ToInt32(record["AppointmentId"]);
+
+                shown++;
+            }
+
+            lblCount.Text = shown + " appointment(s)";
         }
 
         private DataGridViewRow NeedSelection(string title)
         {
-            DataGridViewRow row = GridHelper.Selected(dgvAppointments);
-            if (row == null)
-                MessageBox.Show("Please select an appointment first.", title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            DataGridViewRow row = dgvAppointments.CurrentRow;
+
+            if (row == null || row.IsNewRow)
+            {
+                MessageBox.Show(
+                    "Please select an appointment first.",
+                    title,
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                return null;
+            }
+
             return row;
+        }
+
+        private int GetSelectedAppointmentId(DataGridViewRow row)
+        {
+            if (row == null || row.Tag == null)
+                return 0;
+
+            return Convert.ToInt32(row.Tag);
+        }
+
+        private string GetSelectedStatus(DataGridViewRow row)
+        {
+            return Convert.ToString(row.Cells["colStatus"].Value);
         }
 
         private void btnNew_Click(object sender, EventArgs e)
         {
-            using (var form = new frmBookAppointment(BookingMode.Book, null))
-                form.ShowDialog(FindForm());
+            using (var form =
+                new frmBookAppointment(BookingMode.Book, null))
+            {
+                if (form.ShowDialog(FindForm()) == DialogResult.OK)
+                    LoadAppointments();
+            }
         }
 
         private void btnConfirm_Click(object sender, EventArgs e)
         {
             DataGridViewRow row = NeedSelection("Confirm Request");
-            if (row == null) return;
 
-            if (GridHelper.Cell(row, 6) != "Requested")
+            if (row == null)
+                return;
+
+            if (GetSelectedStatus(row) != "Requested")
             {
-                MessageBox.Show("Only a Requested appointment can be confirmed.", "Confirm Request", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(
+                    "Only a Requested appointment can be confirmed.",
+                    "Confirm Request",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
                 return;
             }
-            row.Cells[6].Value = "Confirmed";
+
+            int appointmentId = GetSelectedAppointmentId(row);
+
+            try
+            {
+                using (SqlConnection connection =
+                       DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    const string query = @"
+                        UPDATE dbo.Appointments
+                        SET StatusId = 2
+                        WHERE AppointmentId = @AppointmentId
+                          AND StatusId = 1;";
+
+                    using (SqlCommand command =
+                           new SqlCommand(query, connection))
+                    {
+                        command.Parameters.Add(
+                            "@AppointmentId", SqlDbType.Int).Value =
+                            appointmentId;
+
+                        if (command.ExecuteNonQuery() == 0)
+                        {
+                            MessageBox.Show(
+                                "The appointment could not be confirmed. Refresh and check its current status.",
+                                "Confirm Request",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning);
+
+                            LoadAppointments();
+                            return;
+                        }
+                    }
+                }
+
+                MessageBox.Show(
+                    "Appointment request successfully confirmed.",
+                    "Success",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                LoadAppointments();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to confirm appointment.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
         private void btnReschedule_Click(object sender, EventArgs e)
         {
             DataGridViewRow row = NeedSelection("Reschedule");
-            if (row == null) return;
 
-            string status = GridHelper.Cell(row, 6);
+            if (row == null)
+                return;
+
+            string status = GetSelectedStatus(row);
+
             if (status != "Requested" && status != "Confirmed")
             {
-                MessageBox.Show("An appointment with the status \"" + status + "\" cannot be rescheduled.", "Reschedule",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(
+                    "An appointment with the status \"" + status +
+                    "\" cannot be rescheduled.",
+                    "Reschedule",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
                 return;
             }
 
-            using (var form = new frmBookAppointment(BookingMode.Reschedule, Summary(row)))
-                form.ShowDialog(FindForm());
+            int appointmentId = GetSelectedAppointmentId(row);
+
+            using (var form = new frmBookAppointment(
+                BookingMode.Reschedule,
+                appointmentId,
+                Convert.ToString(row.Cells["colPatient"].Value) +
+                " | " +
+                Convert.ToString(row.Cells["colProvider"].Value) +
+                " | " +
+                Convert.ToString(row.Cells["colDate"].Value) +
+                " " +
+                Convert.ToString(row.Cells["colStart"].Value)))
+            {
+                if (form.ShowDialog(FindForm()) == DialogResult.OK)
+                    LoadAppointments();
+            }
         }
 
         private void btnCancelAppt_Click(object sender, EventArgs e)
         {
             DataGridViewRow row = NeedSelection("Cancel Appointment");
-            if (row == null) return;
 
-            string status = GridHelper.Cell(row, 6);
-            if (status != "Requested" && status != "Confirmed" && status != "Checked In")
+            if (row == null)
+                return;
+
+            string status = GetSelectedStatus(row);
+
+            if (status != "Requested" &&
+                status != "Confirmed" &&
+                status != "Checked In")
             {
-                MessageBox.Show("An appointment with the status \"" + status + "\" cannot be cancelled.", "Cancel Appointment",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(
+                    "An appointment with the status \"" + status +
+                    "\" cannot be cancelled.",
+                    "Cancel Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
                 return;
             }
 
-            using (var form = new frmCancelAppointment(Summary(row)))
+            string summary =
+                Convert.ToString(row.Cells["colPatient"].Value) +
+                " | " +
+                Convert.ToString(row.Cells["colProvider"].Value) +
+                " | " +
+                Convert.ToString(row.Cells["colDate"].Value) +
+                " " +
+                Convert.ToString(row.Cells["colStart"].Value);
+
+            // Get the selected appointment's actual database ID.
+            int appointmentId = GetSelectedAppointmentId(row);
+
+            using (frmCancelAppointment form =
+                new frmCancelAppointment(appointmentId, summary))
             {
                 if (form.ShowDialog(FindForm()) == DialogResult.OK)
-                    row.Cells[6].Value = "Cancelled";
+                    LoadAppointments();
             }
         }
     }

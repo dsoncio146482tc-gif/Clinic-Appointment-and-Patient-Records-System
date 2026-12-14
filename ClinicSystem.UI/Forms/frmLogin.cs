@@ -57,7 +57,7 @@ namespace ClinicSystem.UI.Forms
                 return;
             }
 
-            DemoAccount account = DemoAuth.Authenticate(txtUsername.Text.Trim(), txtPassword.Text);
+            DemoAccount account = UserAuthentication.Authenticate(txtUsername.Text.Trim(), txtPassword.Text);
             if (account == null)
             {
                 

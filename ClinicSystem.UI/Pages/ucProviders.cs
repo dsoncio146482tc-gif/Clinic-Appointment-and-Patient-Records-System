@@ -1,11 +1,15 @@
+
 using System;
+using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.Linq;
 using System.Windows.Forms;
 using ClinicSystem.UI.Forms;
 using ClinicSystem.UI.Theme;
+using ClinicSystem.UI.Data;
 
 namespace ClinicSystem.UI.Pages
 {
-    /// <summary>Provider list (Administrator): manage provider profiles and availability.</summary>
     public partial class ucProviders : BasePage
     {
         public ucProviders()
@@ -16,64 +20,442 @@ namespace ClinicSystem.UI.Pages
             PageTitle = "Providers";
             PageBreadcrumb = "Home  /  Providers";
 
-            GridHelper.Fill(dgvProviders, DemoData.Providers());
-            ThemeHelper.EnableStatusColors(dgvProviders, "colStatus");
+            dgvProviders.AutoGenerateColumns = false;
+            dgvProviders.ReadOnly = true;
+            dgvProviders.AllowUserToAddRows = false;
+            dgvProviders.AllowUserToDeleteRows = false;
+            dgvProviders.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
+            dgvProviders.MultiSelect = false;
+
             cmbStatus.SelectedIndex = 0;
 
-            txtSearch.TextChanged += delegate { ApplyFilters(); };
-            cmbStatus.SelectedIndexChanged += delegate { ApplyFilters(); };
-            dgvProviders.SelectionChanged += delegate { UpdateToggleText(); };
-            Load += delegate { ApplyFilters(); };
+            txtSearch.TextChanged += delegate
+            {
+                ApplyFilters();
+            };
+
+            cmbStatus.SelectedIndexChanged += delegate
+            {
+                ApplyFilters();
+            };
+
+            dgvProviders.SelectionChanged += delegate
+            {
+                UpdateToggleText();
+            };
+
+            Load += delegate
+            {
+                LoadProviders();
+            };
+        }
+
+        private void LoadProviders()
+        {
+            dgvProviders.Rows.Clear();
+
+            try
+            {
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    string query = @"
+                        SELECT
+                            p.ProviderId,
+                            u.FullName,
+                            p.Specialty,
+                            p.ContactNumber,
+                            p.IsActive AS ProviderActive,
+                            u.IsActive AS UserActive
+                        FROM dbo.Providers p
+                        INNER JOIN dbo.Users u
+                            ON p.UserId = u.UserId
+                        WHERE u.RoleId = 3
+                        ORDER BY u.FullName";
+
+                    using (SqlCommand command =
+                        new SqlCommand(query, connection))
+                    using (SqlDataReader reader =
+                        command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            int providerId =
+                                Convert.ToInt32(reader["ProviderId"]);
+
+                            string name =
+                                reader["FullName"].ToString();
+
+                            string specialty =
+                                reader["Specialty"].ToString();
+
+                            string contact =
+                                reader["ContactNumber"].ToString();
+
+                            bool providerActive =
+                                Convert.ToBoolean(reader["ProviderActive"]);
+
+                            bool userActive =
+                                Convert.ToBoolean(reader["UserActive"]);
+
+                            bool active = providerActive && userActive;
+
+                            DataGridViewRow row =
+                                new DataGridViewRow();
+
+                            row.CreateCells(
+                                dgvProviders,
+                                name,
+                                specialty,
+                                contact,
+                                "Loading...",
+                                "Loading...",
+                                active ? "Active" : "Inactive");
+
+                            row.Tag = providerId;
+
+                            dgvProviders.Rows.Add(row);
+                        }
+                    }
+
+                    LoadProviderAvailability(connection);
+                }
+
+                ApplyFilters();
+                UpdateToggleText();
+
+                ThemeHelper.EnableStatusColors(
+                    dgvProviders, "colStatus");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load providers:\n\n" + ex.Message,
+                    "Provider Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadProviderAvailability(
+            SqlConnection connection)
+        {
+            foreach (DataGridViewRow row in dgvProviders.Rows)
+            {
+                if (row.Tag == null)
+                    continue;
+
+                int providerId = Convert.ToInt32(row.Tag);
+
+                List<int> days = new List<int>();
+                List<int> slotMinutes = new List<int>();
+
+                using (SqlCommand command = new SqlCommand(
+                    @"SELECT DISTINCT DayOfWeek, SlotMinutes
+                      FROM dbo.ProviderAvailability
+                      WHERE ProviderId = @ProviderId
+                      ORDER BY DayOfWeek",
+                    connection))
+                {
+                    command.Parameters.AddWithValue(
+                        "@ProviderId", providerId);
+
+                    using (SqlDataReader reader =
+                        command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            int day =
+                                Convert.ToInt32(reader["DayOfWeek"]);
+
+                            int minutes =
+                                Convert.ToInt32(reader["SlotMinutes"]);
+
+                            if (!days.Contains(day))
+                                days.Add(day);
+
+                            if (!slotMinutes.Contains(minutes))
+                                slotMinutes.Add(minutes);
+                        }
+                    }
+                }
+
+                row.Cells["colDays"].Value =
+                    FormatWorkingDays(days);
+
+                row.Cells["colSlot"].Value =
+                    slotMinutes.Count == 0
+                        ? "Not set"
+                        : string.Join(", ",
+                            slotMinutes.OrderBy(x => x)
+                                .Select(x => x + " min"));
+            }
+        }
+
+        private string FormatWorkingDays(List<int> days)
+        {
+            if (days.Count == 0)
+                return "Not set";
+
+            string[] dayNames =
+            {
+                "Mon", "Tue", "Wed",
+                "Thu", "Fri", "Sat", "Sun"
+            };
+
+            List<string> names = new List<string>();
+
+            foreach (int day in days.OrderBy(x => x))
+            {
+                if (day >= 1 && day <= 7)
+                    names.Add(dayNames[day - 1]);
+            }
+
+            return string.Join(", ", names);
         }
 
         private void ApplyFilters()
         {
-            int shown = GridHelper.Filter(dgvProviders, txtSearch.Text, "colStatus", cmbStatus.Text);
+            string search = txtSearch.Text.Trim();
+            string status = cmbStatus.Text;
+
+            int shown = 0;
+
+            foreach (DataGridViewRow row in dgvProviders.Rows)
+            {
+                if (row.IsNewRow)
+                    continue;
+
+                string name =
+                    Convert.ToString(row.Cells["colProvider"].Value);
+
+                string specialty =
+                    Convert.ToString(row.Cells["colSpecialty"].Value);
+
+                string providerStatus =
+                    Convert.ToString(row.Cells["colStatus"].Value);
+
+                bool matchesSearch =
+                    string.IsNullOrWhiteSpace(search) ||
+                    name.IndexOf(
+                        search, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    specialty.IndexOf(
+                        search, StringComparison.OrdinalIgnoreCase) >= 0;
+
+                bool matchesStatus =
+                    status == "All providers" ||
+                    providerStatus == status;
+
+                bool visible = matchesSearch && matchesStatus;
+
+                row.Visible = visible;
+
+                if (visible)
+                    shown++;
+            }
+
             lblCount.Text = shown + " provider(s)";
         }
 
         private void UpdateToggleText()
         {
             DataGridViewRow row = GridHelper.Selected(dgvProviders);
-            btnDeactivate.Text = (row != null && GridHelper.Cell(row, 5) == "Inactive") ? "Activate" : "Deactivate";
+
+            btnDeactivate.Text =
+                row != null &&
+                Convert.ToString(
+                    row.Cells["colStatus"].Value) == "Inactive"
+                    ? "Activate"
+                    : "Deactivate";
         }
 
-        private void btnAddProvider_Click(object sender, EventArgs e)
+        private void btnAddProvider_Click(
+            object sender, EventArgs e)
         {
-            using (var form = new frmProviderSetup(null))
+            using (frmProviderSetup form =
+                new frmProviderSetup(null))
+            {
                 form.ShowDialog(FindForm());
+            }
+
+            LoadProviders();
         }
 
-        private void btnSetup_Click(object sender, EventArgs e)
+        private void btnSetup_Click(
+            object sender, EventArgs e)
         {
-            DataGridViewRow row = GridHelper.Selected(dgvProviders);
+            DataGridViewRow row =
+                GridHelper.Selected(dgvProviders);
+
             if (row == null)
             {
-                MessageBox.Show("Please select a provider first.", "Provider", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(
+                    "Please select a provider first.",
+                    "Provider",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
                 return;
             }
 
-            using (var form = new frmProviderSetup(new[] { GridHelper.Cell(row, 0), GridHelper.Cell(row, 1), GridHelper.Cell(row, 2), GridHelper.Cell(row, 5) }))
+            string[] providerData =
+            {
+                Convert.ToString(row.Cells["colProvider"].Value),
+                Convert.ToString(row.Cells["colSpecialty"].Value),
+                Convert.ToString(row.Cells["colContact"].Value),
+                Convert.ToString(row.Cells["colStatus"].Value)
+            };
+
+            using (var form = new frmProviderSetup(
+                Convert.ToInt32(row.Tag),
+                providerData))
+            {
                 form.ShowDialog(FindForm());
+            }
+
+            LoadProviders();
         }
 
-        private void btnDeactivate_Click(object sender, EventArgs e)
+        private void btnDeactivate_Click(
+            object sender, EventArgs e)
         {
-            DataGridViewRow row = GridHelper.Selected(dgvProviders);
+            DataGridViewRow row =
+                GridHelper.Selected(dgvProviders);
+
             if (row == null)
             {
-                MessageBox.Show("Please select a provider first.", "Provider", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(
+                    "Please select a provider first.",
+                    "Provider",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
                 return;
             }
 
-            bool deactivate = GridHelper.Cell(row, 5) == "Active";
+            int providerId = Convert.ToInt32(row.Tag);
+
+            string providerName =
+                Convert.ToString(row.Cells["colProvider"].Value);
+
+            bool deactivate =
+                Convert.ToString(row.Cells["colStatus"].Value)
+                == "Active";
+
             string question = deactivate
-                ? "Deactivate " + GridHelper.Cell(row, 0) + "? New appointments cannot be booked with an inactive provider."
-                : "Activate " + GridHelper.Cell(row, 0) + " again?";
-            if (MessageBox.Show(question, "Provider", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                ? "Deactivate " + providerName +
+                  "?\n\nNew appointments cannot be booked with an inactive provider."
+                : "Activate " + providerName + " again?";
+
+            if (MessageBox.Show(
+                question,
+                "Provider",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question) != DialogResult.Yes)
             {
-                row.Cells[5].Value = deactivate ? "Inactive" : "Active";
-                UpdateToggleText();
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    using (SqlTransaction transaction =
+                        connection.BeginTransaction())
+                    {
+                        try
+                        {
+                            int userId;
+
+                            using (SqlCommand findUser =
+                                new SqlCommand(
+                                    @"SELECT UserId
+                                      FROM dbo.Providers
+                                      WHERE ProviderId = @ProviderId",
+                                    connection,
+                                    transaction))
+                            {
+                                findUser.Parameters.AddWithValue(
+                                    "@ProviderId", providerId);
+
+                                object result = findUser.ExecuteScalar();
+
+                                if (result == null)
+                                {
+                                    throw new Exception(
+                                        "Provider record was not found.");
+                                }
+
+                                userId = Convert.ToInt32(result);
+                            }
+
+                            using (SqlCommand updateProvider =
+                                new SqlCommand(
+                                    @"UPDATE dbo.Providers
+                                      SET IsActive = @IsActive
+                                      WHERE ProviderId = @ProviderId",
+                                    connection,
+                                    transaction))
+                            {
+                                updateProvider.Parameters.AddWithValue(
+                                    "@IsActive", !deactivate);
+
+                                updateProvider.Parameters.AddWithValue(
+                                    "@ProviderId", providerId);
+
+                                updateProvider.ExecuteNonQuery();
+                            }
+
+                            using (SqlCommand updateUser =
+                                new SqlCommand(
+                                    @"UPDATE dbo.Users
+                                      SET IsActive = @IsActive
+                                      WHERE UserId = @UserId",
+                                    connection,
+                                    transaction))
+                            {
+                                updateUser.Parameters.AddWithValue(
+                                    "@IsActive", !deactivate);
+
+                                updateUser.Parameters.AddWithValue(
+                                    "@UserId", userId);
+
+                                updateUser.ExecuteNonQuery();
+                            }
+
+                            transaction.Commit();
+                        }
+                        catch
+                        {
+                            transaction.Rollback();
+                            throw;
+                        }
+                    }
+                }
+
+                LoadProviders();
+
+                MessageBox.Show(
+                    providerName +
+                    (deactivate
+                        ? " has been deactivated."
+                        : " has been activated."),
+                    "Provider",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to update provider status:\n\n" +
+                    ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
     }

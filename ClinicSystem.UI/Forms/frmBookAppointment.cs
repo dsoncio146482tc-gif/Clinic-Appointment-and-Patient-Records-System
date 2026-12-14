@@ -1,69 +1,113 @@
+﻿
 using System;
 using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
 using System.Windows.Forms;
 using ClinicSystem.UI.Controls;
 using ClinicSystem.UI.Theme;
+using ClinicSystem.UI.Data;
 
 namespace ClinicSystem.UI.Forms
 {
     public enum BookingMode { Book, Reschedule, Request }
 
-    /// <summary>
-    /// Book appointment / Reschedule appointment (Receptionist) and Request appointment (optional Patient).
-    /// All three first "check available time slots"; grey slots are booked or blocked.
-    /// </summary>
     public partial class frmBookAppointment : Form
     {
-        private static readonly string[] SlotTimes =
-        {
-            "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
-            "01:00 PM", "01:30 PM", "02:00 PM", "02:30 PM", "03:00 PM", "03:30 PM"
-        };
-
-        // Appointment types: name -> duration and default fee (AppointmentTypes table).
-        private static readonly string[] TypeInfo =
-        {
-            "30 minutes  |  default fee \u20B1800.00",
-            "30 minutes  |  default fee \u20B1500.00",
-            "60 minutes  |  default fee \u20B11,200.00"
-        };
-
-        // Active patients: typing the ID (for example "P-0002") suggests the matching patient name.
-        // Inactive patients are hidden from new bookings.
-        private static readonly string[] PatientChoices =
-        {
-            "P-0001  Maria Santos", "P-0002  Juan Dela Cruz", "P-0003  Ana Reyes", "P-0004  Carlo Mendoza",
-            "P-0005  Liza Fernandez", "P-0006  Mark Villanueva", "P-0008  Paolo Garcia"
-        };
-
-        private ModernButton _selectedSlot;
         private readonly BookingMode _mode;
+        private readonly int _appointmentId;
+        private ModernButton _selectedSlot;
 
-        public frmBookAppointment() : this(BookingMode.Book, null)
+        private readonly List<TimeRange> _blockedTimes = new List<TimeRange>();
+        private readonly List<TimeRange> _bookedTimes = new List<TimeRange>();
+
+        private class LookupItem
+        {
+            public int Id { get; set; }
+            public string Display { get; set; }
+
+            public override string ToString()
+            {
+                return Display;
+            }
+        }
+
+        private class TimeRange
+        {
+            public DateTime Start { get; set; }
+            public DateTime End { get; set; }
+        }
+
+        private class AvailabilityInfo
+        {
+            public TimeSpan StartTime { get; set; }
+            public TimeSpan EndTime { get; set; }
+            public TimeSpan? BreakStart { get; set; }
+            public TimeSpan? BreakEnd { get; set; }
+            public int SlotMinutes { get; set; }
+        }
+
+        public frmBookAppointment()
+            : this(BookingMode.Book, 0, null)
         {
         }
 
         public frmBookAppointment(BookingMode mode, string currentSummary)
+            : this(mode, 0, currentSummary)
+        {
+        }
+
+        public frmBookAppointment(
+            BookingMode mode,
+            int appointmentId,
+            string currentSummary)
         {
             _mode = mode;
+            _appointmentId = appointmentId;
+
             InitializeComponent();
             ThemeHelper.Apply(this);
 
-            cmbPatient.Items.AddRange(PatientChoices);
-            cmbPatient.Leave += delegate { ResolvePatient(); };
-            // Rescheduling keeps the booked patient; a new booking starts empty so the ID can be typed.
-            if (mode == BookingMode.Reschedule) cmbPatient.SelectedIndex = 0;
-            cmbProvider.SelectedIndex = 0;
-            cmbType.SelectedIndex = 0;
+            // FIX: Enable scrolling for all generated appointment slots.
+            flpSlots.AutoScroll = true;
+            flpSlots.AutoSize = false;
+            flpSlots.WrapContents = true;
+            flpSlots.FlowDirection = FlowDirection.LeftToRight;
+
             dtpDate.MinDate = DateTime.Today;
+
             txtRequesterFirst.Visible = false;
             lblRequesterLast.Visible = false;
             txtRequesterLast.Visible = false;
             txtRequestContact.Visible = false;
 
+            cmbProvider.Items.Clear();
+            cmbType.Items.Clear();
+            cmbPatient.Items.Clear();
+
+            cmbPatient.Leave += delegate { ResolvePatient(); };
             cmbProvider.SelectedIndexChanged += delegate { BuildSlots(); };
             dtpDate.ValueChanged += delegate { BuildSlots(); };
-            cmbType.SelectedIndexChanged += delegate { UpdateTypeInfo(); };
+
+            cmbType.SelectedIndexChanged += delegate
+            {
+                UpdateTypeInfo();
+                BuildSlots();
+            };
+
+            LoadPatients();
+            LoadProviders();
+            LoadAppointmentTypes();
+
+            if (cmbPatient.Items.Count > 0)
+                cmbPatient.SelectedIndex = -1;
+
+            if (cmbProvider.Items.Count > 0)
+                cmbProvider.SelectedIndex = 0;
+
+            if (cmbType.Items.Count > 0)
+                cmbType.SelectedIndex = 0;
+
             UpdateTypeInfo();
             BuildSlots();
 
@@ -73,114 +117,1048 @@ namespace ClinicSystem.UI.Forms
                 lblTitle.Text = "Reschedule Appointment";
                 lblSubtitle.Text = "Current: " + currentSummary;
                 btnConfirm.Text = "Confirm Change";
+
+                if (_appointmentId <= 0)
+                {
+                    MessageBox.Show(
+                        "The appointment ID is missing. Please reopen rescheduling from the appointment list.",
+                        "Reschedule",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    btnConfirm.Enabled = false;
+                }
+                else
+                {
+                    LoadAppointmentForReschedule();
+                }
             }
             else if (mode == BookingMode.Request)
             {
                 Text = "Request an Appointment";
                 lblTitle.Text = "Request an Appointment";
-                lblSubtitle.Text = "The clinic will confirm your request. Pick a free slot you prefer.";
-                lblPatient.Text = "First name *";
-                cmbPatient.Visible = false;
-                txtRequesterFirst.Visible = true;
-                lblRequesterLast.Visible = true;
-                txtRequesterLast.Visible = true;
-                lblDurationCap.Text = "Contact number *";
-                lblDurationVal.Visible = false;
-                txtRequestContact.Visible = true;
+                lblSubtitle.Text =
+                    "Patient requests require an existing registered patient record.";
+
+                lblPatient.Text = "Registered patient *";
+                lblRequesterLast.Visible = false;
+                txtRequesterFirst.Visible = false;
+                txtRequesterLast.Visible = false;
+                txtRequestContact.Visible = false;
+
+                cmbPatient.Visible = true;
+                lblDurationVal.Visible = true;
                 btnConfirm.Text = "Send Request";
+            }
+        }
+
+        private void LoadPatients()
+        {
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    const string query = @"
+                        SELECT PatientId, PatientNumber, FullName
+                        FROM dbo.Patients
+                        WHERE IsActive = 1
+                        ORDER BY FullName;";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            cmbPatient.Items.Add(new LookupItem
+                            {
+                                Id = Convert.ToInt32(reader["PatientId"]),
+                                Display =
+                                    Convert.ToString(reader["PatientNumber"]) +
+                                    "  " +
+                                    Convert.ToString(reader["FullName"])
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load patients.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadProviders()
+        {
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    const string query = @"
+                        SELECT
+                            p.ProviderId,
+                            u.FullName,
+                            p.Specialty
+                        FROM dbo.Providers p
+                        INNER JOIN dbo.Users u ON p.UserId = u.UserId
+                        WHERE p.IsActive = 1
+                          AND u.IsActive = 1
+                        ORDER BY u.FullName;";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            cmbProvider.Items.Add(new LookupItem
+                            {
+                                Id = Convert.ToInt32(reader["ProviderId"]),
+                                Display =
+                                    Convert.ToString(reader["FullName"]) +
+                                    " - " +
+                                    Convert.ToString(reader["Specialty"])
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load providers.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadAppointmentTypes()
+        {
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    const string query = @"
+                        SELECT TypeId, TypeName, DurationMinutes, DefaultFee
+                        FROM dbo.AppointmentTypes
+                        ORDER BY TypeId;";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            cmbType.Items.Add(new LookupItem
+                            {
+                                Id = Convert.ToInt32(reader["TypeId"]),
+                                Display = Convert.ToString(reader["TypeName"])
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load appointment types.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
 
         private void UpdateTypeInfo()
         {
-            lblDurationVal.Text = TypeInfo[Math.Max(0, cmbType.SelectedIndex)];
+            LookupItem selected = cmbType.SelectedItem as LookupItem;
+
+            if (selected == null)
+            {
+                lblDurationVal.Text = "Select an appointment type.";
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    const string query = @"
+                        SELECT DurationMinutes, DefaultFee
+                        FROM dbo.AppointmentTypes
+                        WHERE TypeId = @TypeId;";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    {
+                        command.Parameters.Add("@TypeId", SqlDbType.Int).Value =
+                            selected.Id;
+
+                        using (SqlDataReader reader = command.ExecuteReader())
+                        {
+                            if (reader.Read())
+                            {
+                                lblDurationVal.Text =
+                                    Convert.ToInt32(reader["DurationMinutes"]) +
+                                    " minutes  |  default fee ₱" +
+                                    Convert.ToDecimal(reader["DefaultFee"]).ToString("N2");
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load appointment type details.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
 
-        /// <summary>Shows every slot; booked or blocked ones are grey and cannot be chosen.</summary>
+        private int GetSelectedDuration()
+        {
+            LookupItem selected = cmbType.SelectedItem as LookupItem;
+
+            if (selected == null)
+                return 0;
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                const string query = @"
+                    SELECT DurationMinutes
+                    FROM dbo.AppointmentTypes
+                    WHERE TypeId = @TypeId;";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@TypeId", SqlDbType.Int).Value =
+                        selected.Id;
+
+                    object result = command.ExecuteScalar();
+
+                    return result == null || result == DBNull.Value
+                        ? 0
+                        : Convert.ToInt32(result);
+                }
+            }
+        }
+
+        private int GetDayOfWeekNumber(DateTime date)
+        {
+            // Monday = 1, Tuesday = 2, ..., Sunday = 7.
+            return ((int)date.DayOfWeek + 6) % 7 + 1;
+        }
+
         private void BuildSlots()
         {
             _selectedSlot = null;
+            _blockedTimes.Clear();
+            _bookedTimes.Clear();
+
             flpSlots.SuspendLayout();
-            while (flpSlots.Controls.Count > 0)
+
+            try
             {
-                Control old = flpSlots.Controls[0];
-                flpSlots.Controls.Remove(old);
-                old.Dispose();
+                flpSlots.Controls.Clear();
+                flpSlots.AutoScrollPosition =
+                    new System.Drawing.Point(0, 0);
+
+                LookupItem provider = cmbProvider.SelectedItem as LookupItem;
+
+                if (provider == null || cmbType.SelectedItem == null)
+                    return;
+
+                int duration = GetSelectedDuration();
+
+                if (duration <= 0)
+                    return;
+
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    int dayNumber = GetDayOfWeekNumber(dtpDate.Value.Date);
+
+                    AvailabilityInfo availability = null;
+
+                    const string availabilityQuery = @"
+                        SELECT TOP 1
+                            StartTime,
+                            EndTime,
+                            BreakStart,
+                            BreakEnd,
+                            SlotMinutes
+                        FROM dbo.ProviderAvailability
+                        WHERE ProviderId = @ProviderId
+                          AND DayOfWeek = @DayOfWeek;";
+
+                    using (SqlCommand command =
+                           new SqlCommand(availabilityQuery, connection))
+                    {
+                        command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                            provider.Id;
+
+                        command.Parameters.Add("@DayOfWeek", SqlDbType.TinyInt).Value =
+                            dayNumber;
+
+                        using (SqlDataReader reader = command.ExecuteReader())
+                        {
+                            if (reader.Read())
+                            {
+                                availability = new AvailabilityInfo
+                                {
+                                    StartTime = (TimeSpan)reader["StartTime"],
+                                    EndTime = (TimeSpan)reader["EndTime"],
+                                    BreakStart = reader["BreakStart"] == DBNull.Value
+                                        ? (TimeSpan?)null
+                                        : (TimeSpan)reader["BreakStart"],
+                                    BreakEnd = reader["BreakEnd"] == DBNull.Value
+                                        ? (TimeSpan?)null
+                                        : (TimeSpan)reader["BreakEnd"],
+                                    SlotMinutes = Convert.ToInt32(reader["SlotMinutes"])
+                                };
+                            }
+                        }
+                    }
+
+                    if (availability == null || availability.SlotMinutes <= 0)
+                    {
+                        AddUnavailableMessage(
+                            "No working schedule for this day.");
+                        return;
+                    }
+
+                    DateTime dayStart = dtpDate.Value.Date;
+                    DateTime dayEnd = dayStart.AddDays(1);
+
+                    LoadTimeRanges(
+                        connection,
+                        _blockedTimes,
+                        @"
+                        SELECT StartTime, EndTime
+                        FROM dbo.ProviderBlockedTime
+                        WHERE ProviderId = @ProviderId
+                          AND StartTime < @DayEnd
+                          AND EndTime > @DayStart;",
+                        provider.Id,
+                        dayStart,
+                        dayEnd,
+                        false);
+
+                    LoadTimeRanges(
+                        connection,
+                        _bookedTimes,
+                        @"
+                        SELECT StartTime, EndTime
+                        FROM dbo.Appointments
+                        WHERE ProviderId = @ProviderId
+                          AND StatusId IN (1, 2, 3, 4)
+                          AND StartTime < @DayEnd
+                          AND EndTime > @DayStart
+                          AND AppointmentId <> @AppointmentId;",
+                        provider.Id,
+                        dayStart,
+                        dayEnd,
+                        true);
+
+                    DateTime workStart = dayStart.Add(availability.StartTime);
+                    DateTime workEnd = dayStart.Add(availability.EndTime);
+
+                    for (DateTime slotStart = workStart;
+                         slotStart.AddMinutes(duration) <= workEnd;
+                         slotStart = slotStart.AddMinutes(availability.SlotMinutes))
+                    {
+                        DateTime slotEnd = slotStart.AddMinutes(duration);
+
+                        bool available = true;
+
+                        // Disable past and current time slots.
+                        if (slotStart <= DateTime.Now)
+                            available = false;
+
+                        // Check provider break time.
+                        if (available &&
+                            availability.BreakStart.HasValue &&
+                            availability.BreakEnd.HasValue)
+                        {
+                            DateTime breakStart =
+                                dayStart.Add(availability.BreakStart.Value);
+
+                            DateTime breakEnd =
+                                dayStart.Add(availability.BreakEnd.Value);
+
+                            if (slotStart < breakEnd && slotEnd > breakStart)
+                                available = false;
+                        }
+
+                        // Check blocked periods.
+                        if (available &&
+                            OverlapsAny(slotStart, slotEnd, _blockedTimes))
+                        {
+                            available = false;
+                        }
+
+                        // Check existing appointments.
+                        if (available &&
+                            OverlapsAny(slotStart, slotEnd, _bookedTimes))
+                        {
+                            available = false;
+                        }
+
+                        AddSlot(slotStart, available);
+                    }
+
+                    if (flpSlots.Controls.Count == 0)
+                        AddUnavailableMessage(
+                            "No available slots for this date.");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load available time slots.\n\n" + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                flpSlots.ResumeLayout(true);
+            }
+        }
+
+        private void LoadTimeRanges(
+            SqlConnection connection,
+            List<TimeRange> destination,
+            string query,
+            int providerId,
+            DateTime dayStart,
+            DateTime dayEnd,
+            bool excludeCurrentAppointment)
+        {
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                    providerId;
+
+                command.Parameters.Add("@DayStart", SqlDbType.DateTime2).Value =
+                    dayStart;
+
+                command.Parameters.Add("@DayEnd", SqlDbType.DateTime2).Value =
+                    dayEnd;
+
+                if (excludeCurrentAppointment)
+                {
+                    command.Parameters.Add("@AppointmentId", SqlDbType.Int).Value =
+                        _appointmentId;
+                }
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        destination.Add(new TimeRange
+                        {
+                            Start = Convert.ToDateTime(reader["StartTime"]),
+                            End = Convert.ToDateTime(reader["EndTime"])
+                        });
+                    }
+                }
+            }
+        }
+
+        private bool OverlapsAny(
+            DateTime start,
+            DateTime end,
+            List<TimeRange> ranges)
+        {
+            foreach (TimeRange range in ranges)
+            {
+                if (start < range.End && end > range.Start)
+                    return true;
             }
 
-            // Sample pattern only: which slots are taken depends on the provider and the weekday.
-            int seed = cmbProvider.SelectedIndex + (int)dtpDate.Value.DayOfWeek;
-            for (int i = 0; i < SlotTimes.Length; i++)
-            {
-                var slot = new ModernButton();
-                slot.Text = SlotTimes[i];
-                slot.Kind = ButtonKind.Secondary;
-                slot.Size = new System.Drawing.Size(96, 34);
-                slot.Margin = new Padding(0, 0, 8, 8);
-                slot.Enabled = (i + seed) % 4 != 1;
-                slot.Click += Slot_Click;
-                flpSlots.Controls.Add(slot);
-            }
-            flpSlots.ResumeLayout();
+            return false;
+        }
+
+        private void AddSlot(DateTime start, bool available)
+        {
+            ModernButton slot = new ModernButton();
+
+            slot.Text = start.ToString("hh:mm tt");
+            slot.Kind = ButtonKind.Secondary;
+            slot.Size = new System.Drawing.Size(96, 34);
+            slot.Margin = new Padding(0, 0, 8, 8);
+            slot.Enabled = available;
+            slot.Tag = start;
+
+            slot.Click += Slot_Click;
+
+            flpSlots.Controls.Add(slot);
+        }
+
+        private void AddUnavailableMessage(string message)
+        {
+            Label label = new Label();
+
+            label.AutoSize = true;
+            label.Text = message;
+            label.ForeColor = System.Drawing.Color.Gray;
+            label.Margin = new Padding(3, 8, 3, 3);
+
+            flpSlots.Controls.Add(label);
         }
 
         private void Slot_Click(object sender, EventArgs e)
         {
-            if (_selectedSlot != null) _selectedSlot.Kind = ButtonKind.Secondary;
+            if (_selectedSlot != null)
+                _selectedSlot.Kind = ButtonKind.Secondary;
+
             _selectedSlot = (ModernButton)sender;
             _selectedSlot.Kind = ButtonKind.Primary;
         }
 
-        /// <summary>Selects the patient whose ID was typed (for example "P-0002"). Returns false when no patient matches.</summary>
         private bool ResolvePatient()
         {
-            if (cmbPatient.SelectedIndex >= 0) return true;
+            if (cmbPatient.SelectedItem is LookupItem)
+                return true;
 
             string typed = cmbPatient.Text.Trim();
-            if (typed.Length == 0) return false;
 
-            for (int i = 0; i < cmbPatient.Items.Count; i++)
+            if (typed.Length == 0)
+                return false;
+
+            foreach (LookupItem item in cmbPatient.Items)
             {
-                string item = (string)cmbPatient.Items[i];
-                if (item.Equals(typed, StringComparison.OrdinalIgnoreCase) || item.StartsWith(typed + " ", StringComparison.OrdinalIgnoreCase))
+                if (item.Display.StartsWith(
+                    typed,
+                    StringComparison.OrdinalIgnoreCase))
                 {
-                    cmbPatient.SelectedIndex = i;
+                    cmbPatient.SelectedItem = item;
                     return true;
                 }
             }
+
             return false;
+        }
+
+        private void LoadAppointmentForReschedule()
+        {
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    const string query = @"
+                        SELECT PatientId, ProviderId, TypeId, StartTime, ReasonForVisit
+                        FROM dbo.Appointments
+                        WHERE AppointmentId = @AppointmentId
+                          AND StatusId IN (1, 2);";
+
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    {
+                        command.Parameters.Add("@AppointmentId", SqlDbType.Int).Value =
+                            _appointmentId;
+
+                        using (SqlDataReader reader = command.ExecuteReader())
+                        {
+                            if (!reader.Read())
+                            {
+                                MessageBox.Show(
+                                    "This appointment cannot be rescheduled.",
+                                    "Reschedule",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Warning);
+
+                                btnConfirm.Enabled = false;
+                                return;
+                            }
+
+                            int patientId = Convert.ToInt32(reader["PatientId"]);
+                            int providerId = Convert.ToInt32(reader["ProviderId"]);
+                            int typeId = Convert.ToInt32(reader["TypeId"]);
+                            DateTime start =
+                                Convert.ToDateTime(reader["StartTime"]);
+
+                            string reason = reader["ReasonForVisit"] == DBNull.Value
+                                ? ""
+                                : Convert.ToString(reader["ReasonForVisit"]);
+
+                            reader.Close();
+
+                            SelectLookupItem(cmbPatient, patientId);
+                            SelectLookupItem(cmbProvider, providerId);
+                            SelectLookupItem(cmbType, typeId);
+
+                            if (start.Date >= dtpDate.MinDate.Date)
+                                dtpDate.Value = start.Date;
+
+                            txtReason.Text = reason;
+
+                            UpdateTypeInfo();
+                            BuildSlots();
+
+                            foreach (Control control in flpSlots.Controls)
+                            {
+                                ModernButton slot = control as ModernButton;
+
+                                if (slot != null &&
+                                    slot.Tag is DateTime &&
+                                    ((DateTime)slot.Tag).TimeOfDay == start.TimeOfDay)
+                                {
+                                    Slot_Click(slot, EventArgs.Empty);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load the appointment for rescheduling.\n\n" +
+                    ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void SelectLookupItem(ComboBox combo, int id)
+        {
+            for (int i = 0; i < combo.Items.Count; i++)
+            {
+                LookupItem item = combo.Items[i] as LookupItem;
+
+                if (item != null && item.Id == id)
+                {
+                    combo.SelectedIndex = i;
+                    return;
+                }
+            }
+        }
+
+        private bool ValidateSelection()
+        {
+            if (!ResolvePatient())
+            {
+                MessageBox.Show(
+                    "Please select an active registered patient.",
+                    "Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                cmbPatient.Focus();
+                return false;
+            }
+
+            if (!(cmbProvider.SelectedItem is LookupItem))
+            {
+                MessageBox.Show(
+                    "Please select a provider.",
+                    "Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return false;
+            }
+
+            if (!(cmbType.SelectedItem is LookupItem))
+            {
+                MessageBox.Show(
+                    "Please select an appointment type.",
+                    "Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return false;
+            }
+
+            if (_selectedSlot == null)
+            {
+                MessageBox.Show(
+                    "Please select an available time slot.",
+                    "Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return false;
+            }
+
+            if (txtReason.Text.Trim().Length > 300)
+            {
+                MessageBox.Show(
+                    "Reason for visit cannot exceed 300 characters.",
+                    "Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return false;
+            }
+
+            return true;
+        }
+
+        private bool ValidateSlotAgain(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int providerId,
+            DateTime start,
+            DateTime end)
+        {
+            int dayNumber = GetDayOfWeekNumber(start.Date);
+
+            const string scheduleQuery = @"
+                SELECT StartTime, EndTime, BreakStart, BreakEnd
+                FROM dbo.ProviderAvailability
+                WHERE ProviderId = @ProviderId
+                  AND DayOfWeek = @DayOfWeek;";
+
+            using (SqlCommand command =
+                   new SqlCommand(scheduleQuery, connection, transaction))
+            {
+                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                    providerId;
+
+                command.Parameters.Add("@DayOfWeek", SqlDbType.TinyInt).Value =
+                    dayNumber;
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    if (!reader.Read())
+                        return false;
+
+                    DateTime workStart =
+                        start.Date.Add((TimeSpan)reader["StartTime"]);
+
+                    DateTime workEnd =
+                        start.Date.Add((TimeSpan)reader["EndTime"]);
+
+                    if (start < workStart || end > workEnd)
+                        return false;
+
+                    if (reader["BreakStart"] != DBNull.Value &&
+                        reader["BreakEnd"] != DBNull.Value)
+                    {
+                        DateTime breakStart =
+                            start.Date.Add((TimeSpan)reader["BreakStart"]);
+
+                        DateTime breakEnd =
+                            start.Date.Add((TimeSpan)reader["BreakEnd"]);
+
+                        if (start < breakEnd && end > breakStart)
+                            return false;
+                    }
+                }
+            }
+
+            const string blockedQuery = @"
+                SELECT COUNT(*)
+                FROM dbo.ProviderBlockedTime
+                WHERE ProviderId = @ProviderId
+                  AND StartTime < @EndTime
+                  AND EndTime > @StartTime;";
+
+            using (SqlCommand command =
+                   new SqlCommand(blockedQuery, connection, transaction))
+            {
+                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                    providerId;
+
+                command.Parameters.Add("@StartTime", SqlDbType.DateTime2).Value =
+                    start;
+
+                command.Parameters.Add("@EndTime", SqlDbType.DateTime2).Value =
+                    end;
+
+                if (Convert.ToInt32(command.ExecuteScalar()) > 0)
+                    return false;
+            }
+
+            const string bookedQuery = @"
+                SELECT COUNT(*)
+                FROM dbo.Appointments
+                WHERE ProviderId = @ProviderId
+                  AND StatusId IN (1, 2, 3, 4)
+                  AND StartTime < @EndTime
+                  AND EndTime > @StartTime
+                  AND AppointmentId <> @AppointmentId;";
+
+            using (SqlCommand command =
+                   new SqlCommand(bookedQuery, connection, transaction))
+            {
+                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                    providerId;
+
+                command.Parameters.Add("@StartTime", SqlDbType.DateTime2).Value =
+                    start;
+
+                command.Parameters.Add("@EndTime", SqlDbType.DateTime2).Value =
+                    end;
+
+                command.Parameters.Add("@AppointmentId", SqlDbType.Int).Value =
+                    _appointmentId;
+
+                if (Convert.ToInt32(command.ExecuteScalar()) > 0)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private void SaveAppointment()
+        {
+            if (!ValidateSelection())
+                return;
+
+            LookupItem patient = (LookupItem)cmbPatient.SelectedItem;
+            LookupItem provider = (LookupItem)cmbProvider.SelectedItem;
+            LookupItem type = (LookupItem)cmbType.SelectedItem;
+
+            DateTime start = (DateTime)_selectedSlot.Tag;
+            DateTime end = start.AddMinutes(GetSelectedDuration());
+
+            if (start <= DateTime.Now)
+            {
+                MessageBox.Show(
+                    "Please select a future appointment time.",
+                    "Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                BuildSlots();
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    using (SqlTransaction transaction =
+                           connection.BeginTransaction(IsolationLevel.Serializable))
+                    {
+                        try
+                        {
+                            const string patientQuery = @"
+                                SELECT COUNT(*)
+                                FROM dbo.Patients
+                                WHERE PatientId = @PatientId
+                                  AND IsActive = 1;";
+
+                            using (SqlCommand command =
+                                   new SqlCommand(patientQuery, connection, transaction))
+                            {
+                                command.Parameters.Add("@PatientId", SqlDbType.Int).Value =
+                                    patient.Id;
+
+                                if (Convert.ToInt32(command.ExecuteScalar()) == 0)
+                                    throw new InvalidOperationException(
+                                        "The selected patient is no longer active.");
+                            }
+
+                            const string providerQuery = @"
+                                SELECT COUNT(*)
+                                FROM dbo.Providers p
+                                INNER JOIN dbo.Users u ON p.UserId = u.UserId
+                                WHERE p.ProviderId = @ProviderId
+                                  AND p.IsActive = 1
+                                  AND u.IsActive = 1;";
+
+                            using (SqlCommand command =
+                                   new SqlCommand(providerQuery, connection, transaction))
+                            {
+                                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                                    provider.Id;
+
+                                if (Convert.ToInt32(command.ExecuteScalar()) == 0)
+                                    throw new InvalidOperationException(
+                                        "The selected provider is no longer active.");
+                            }
+
+                            if (!ValidateSlotAgain(
+                                connection,
+                                transaction,
+                                provider.Id,
+                                start,
+                                end))
+                            {
+                                throw new InvalidOperationException(
+                                    "This time slot is no longer available. Please choose another slot.");
+                            }
+
+                            if (_mode == BookingMode.Reschedule)
+                            {
+                                const string updateQuery = @"
+                                    UPDATE dbo.Appointments
+                                    SET PatientId = @PatientId,
+                                        ProviderId = @ProviderId,
+                                        TypeId = @TypeId,
+                                        StartTime = @StartTime,
+                                        EndTime = @EndTime,
+                                        ReasonForVisit = @Reason
+                                    WHERE AppointmentId = @AppointmentId
+                                      AND StatusId IN (1, 2);";
+
+                                using (SqlCommand command =
+                                       new SqlCommand(updateQuery, connection, transaction))
+                                {
+                                    AddAppointmentParameters(
+                                        command,
+                                        patient.Id,
+                                        provider.Id,
+                                        type.Id,
+                                        start,
+                                        end);
+
+                                    command.Parameters.Add("@AppointmentId",
+                                        SqlDbType.Int).Value = _appointmentId;
+
+                                    if (command.ExecuteNonQuery() == 0)
+                                        throw new InvalidOperationException(
+                                            "The appointment could not be updated. It may no longer be eligible for rescheduling.");
+                                }
+                            }
+                            else
+                            {
+                                const string insertQuery = @"
+                                    INSERT INTO dbo.Appointments
+                                    (
+                                        PatientId,
+                                        ProviderId,
+                                        TypeId,
+                                        StatusId,
+                                        StartTime,
+                                        EndTime,
+                                        ReasonForVisit,
+                                        CreatedByUserId
+                                    )
+                                    VALUES
+                                    (
+                                        @PatientId,
+                                        @ProviderId,
+                                        @TypeId,
+                                        @StatusId,
+                                        @StartTime,
+                                        @EndTime,
+                                        @Reason,
+                                        @CreatedByUserId
+                                    );";
+
+                                using (SqlCommand command =
+                                       new SqlCommand(insertQuery, connection, transaction))
+                                {
+                                    AddAppointmentParameters(
+                                        command,
+                                        patient.Id,
+                                        provider.Id,
+                                        type.Id,
+                                        start,
+                                        end);
+
+                                    command.Parameters.Add("@StatusId", SqlDbType.Int).Value =
+                                        _mode == BookingMode.Request ? 1 : 2;
+
+                                    SqlParameter createdBy =
+                                        command.Parameters.Add(
+                                            "@CreatedByUserId", SqlDbType.Int);
+
+                                    createdBy.Value = UiSession.UserId > 0
+                                        ? (object)UiSession.UserId
+                                        : DBNull.Value;
+
+                                    command.ExecuteNonQuery();
+                                }
+                            }
+
+                            transaction.Commit();
+                        }
+                        catch
+                        {
+                            transaction.Rollback();
+                            throw;
+                        }
+                    }
+                }
+
+                MessageBox.Show(
+                    _mode == BookingMode.Reschedule
+                        ? "Appointment successfully rescheduled."
+                        : _mode == BookingMode.Request
+                            ? "Appointment request successfully submitted."
+                            : "Appointment successfully booked and confirmed.",
+                    "Success",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to save the appointment.\n\n" + ex.Message,
+                    "Appointment Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                BuildSlots();
+            }
+        }
+
+        private void AddAppointmentParameters(
+            SqlCommand command,
+            int patientId,
+            int providerId,
+            int typeId,
+            DateTime start,
+            DateTime end)
+        {
+            command.Parameters.Add("@PatientId", SqlDbType.Int).Value =
+                patientId;
+
+            command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                providerId;
+
+            command.Parameters.Add("@TypeId", SqlDbType.Int).Value =
+                typeId;
+
+            command.Parameters.Add("@StartTime", SqlDbType.DateTime2).Value =
+                start;
+
+            command.Parameters.Add("@EndTime", SqlDbType.DateTime2).Value =
+                end;
+
+            command.Parameters.Add("@Reason", SqlDbType.NVarChar, 300).Value =
+                string.IsNullOrWhiteSpace(txtReason.Text)
+                    ? (object)DBNull.Value
+                    : txtReason.Text.Trim();
         }
 
         private void btnCancel_Click(object sender, EventArgs e)
         {
+            DialogResult = DialogResult.Cancel;
             Close();
         }
 
         private void btnConfirm_Click(object sender, EventArgs e)
         {
-            if (_mode == BookingMode.Request && (txtRequesterFirst.Text.Trim() == "" || txtRequesterLast.Text.Trim() == "" || txtRequestContact.Text.Trim() == ""))
-            {
-                MessageBox.Show("Please enter your first name, last name and contact number.", "Request an Appointment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            if (_mode != BookingMode.Request && !ResolvePatient())
-            {
-                MessageBox.Show("Please type a patient ID such as P-0001 and pick the patient from the list.", "Appointment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                cmbPatient.Focus();
-                return;
-            }
-            if (_selectedSlot == null)
-            {
-                MessageBox.Show("Please pick a time slot.", "Appointment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            string message = _mode == BookingMode.Request
-                ? "UI prototype: the request was not sent. In the real system it is saved with the status Requested."
-                : "UI prototype: the appointment was not saved because no database is connected yet.";
-            MessageBox.Show(message, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            DialogResult = DialogResult.OK;
-            Close();
+            SaveAppointment();
         }
     }
 }

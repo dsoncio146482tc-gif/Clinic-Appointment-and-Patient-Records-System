@@ -1,3 +1,4 @@
+
 using System;
 using System.Windows.Forms;
 using ClinicSystem.UI.Theme;
@@ -5,15 +6,12 @@ using ClinicSystem.UI.Theme;
 namespace ClinicSystem.UI.Pages
 {
     /// <summary>
-    /// Base class for every screen shown inside the main window's content area.
-    /// Later phases (Patients, Appointments, ...) will inherit from this.
+    /// Base class for every screen displayed inside frmMain.
     /// </summary>
     public class BasePage : UserControl
     {
-        /// <summary>Shown in the top bar.</summary>
         public string PageTitle { get; set; }
 
-        /// <summary>Shown under the title, e.g. "Home / Patients".</summary>
         public string PageBreadcrumb { get; set; }
 
         public BasePage()
@@ -23,42 +21,65 @@ namespace ClinicSystem.UI.Pages
             BackColor = AppTheme.Background;
             AutoScroll = true;
             DoubleBuffered = true;
+
             PageTitle = "";
             PageBreadcrumb = "";
         }
 
         /// <summary>
-        /// Called by the top-bar search: puts the text in this page's own search box (txtSearch)
-        /// so the table is filtered to the chosen result. Pages without a txtSearch ignore it.
+        /// Applies global search text to the page's txtSearch control,
+        /// if that control exists.
         /// </summary>
         public void ApplySearch(string text)
         {
             Control[] found = Controls.Find("txtSearch", true);
-            if (found.Length > 0) found[0].Text = text ?? "";
+
+            if (found.Length == 0)
+                return;
+
+            Control searchBox = found[0];
+
+            if (searchBox == null ||
+                searchBox.IsDisposed ||
+                !searchBox.Enabled ||
+                !searchBox.Visible)
+            {
+                return;
+            }
+
+            searchBox.Text = text ?? "";
+
+            if (searchBox.CanFocus)
+                searchBox.Focus();
         }
 
-        /// <summary>Start every page with no highlighted table row.</summary>
+        /// <summary>
+        /// Initializes the page appearance and clears grid selections.
+        /// </summary>
         protected override void OnLoad(EventArgs e)
         {
             BackColor = AppTheme.Background;
             Font = AppTheme.Body;
+
             ClearGridSelections(this);
+
             base.OnLoad(e);
         }
 
         private static void ClearGridSelections(Control parent)
         {
-            foreach (Control c in parent.Controls)
+            foreach (Control control in parent.Controls)
             {
-                DataGridView grid = c as DataGridView;
+                DataGridView grid = control as DataGridView;
+
                 if (grid != null)
                 {
                     grid.CurrentCell = null;
                     grid.ClearSelection();
                 }
-                else if (c.HasChildren)
+                else if (control.HasChildren)
                 {
-                    ClearGridSelections(c);
+                    ClearGridSelections(control);
                 }
             }
         }

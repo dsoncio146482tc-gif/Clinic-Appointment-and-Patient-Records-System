@@ -1,111 +1,761 @@
-using System;
-using System.Windows.Forms;
-using ClinicSystem.UI.Controls;
+
+using ClinicSystem.UI.Data;
 using ClinicSystem.UI.Forms;
-using ClinicSystem.UI.Theme;
+using System;
+using System.Data;
+using System.Data.SqlClient;
+using System.Globalization;
+using System.Windows.Forms;
 
 namespace ClinicSystem.UI.Pages
 {
-    /// <summary>
-    /// Billing (Receptionist): record charges and payment, balance status, and print a statement or receipt.
-    /// Display only: totals are sample values and are not calculated here.
-    /// </summary>
     public partial class ucBilling : BasePage
     {
+        private int selectedInvoiceId = 0;
+
         public ucBilling()
         {
             InitializeComponent();
-            ThemeHelper.ApplyTo(this);
 
             PageTitle = "Billing";
             PageBreadcrumb = "Home  /  Billing";
 
-            GridHelper.Fill(dgvInvoices, DemoData.Invoices());
-            ThemeHelper.EnableStatusColors(dgvInvoices, "colStatus");
-            colPaid.Visible = false;   // the Paid amount is shown in the invoice details
-            colDate.Visible = false;   // the date is shown under the invoice number
-            cmbMethod.SelectedIndex = 0;
-            dtpPayDate.Value = DateTime.Today;
-            ShowTab(0);
+            ConfigureGrids();
+            LoadInvoices();
 
-            dgvInvoices.SelectionChanged += delegate { ShowInvoice(GridHelper.Selected(dgvInvoices)); };
-            Load += delegate
+            dgvInvoices.SelectionChanged -= dgvInvoices_SelectionChanged;
+            dgvInvoices.SelectionChanged += dgvInvoices_SelectionChanged;
+
+            btnAddCharge.Click -= btnAddCharge_Click;
+            btnAddCharge.Click += btnAddCharge_Click;
+
+            btnRecordPayment.Click -= btnRecordPayment_Click;
+            btnRecordPayment.Click += btnRecordPayment_Click;
+
+            btnPrintReceipt.Click -= btnPrintReceipt_Click;
+            btnPrintReceipt.Click += btnPrintReceipt_Click;
+
+            btnTabCharges.Click -= btnTabCharges_Click;
+            btnTabCharges.Click += btnTabCharges_Click;
+
+            btnTabPayments.Click -= btnTabPayments_Click;
+            btnTabPayments.Click += btnTabPayments_Click;
+
+            ShowChargesTab();
+        }
+
+        // ---------------------------------------------------------
+        // GRID CONFIGURATION
+        // ---------------------------------------------------------
+
+        private void ConfigureGrids()
+        {
+            dgvInvoices.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvInvoices.MultiSelect = false;
+            dgvInvoices.ReadOnly = true;
+            dgvInvoices.AllowUserToAddRows = false;
+            dgvInvoices.AutoGenerateColumns = false;
+
+            dgvCharges.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvCharges.MultiSelect = false;
+            dgvCharges.ReadOnly = true;
+            dgvCharges.AllowUserToAddRows = false;
+
+            dgvPayments.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvPayments.MultiSelect = false;
+            dgvPayments.ReadOnly = true;
+            dgvPayments.AllowUserToAddRows = false;
+
+            if (cmbMethod.Items.Count == 0)
             {
-                if (dgvInvoices.Rows.Count > 0) dgvInvoices.Rows[0].Selected = true;
-                ShowInvoice(dgvInvoices.Rows.Count > 0 ? dgvInvoices.Rows[0] : null);
-            };
+                cmbMethod.Items.AddRange(new object[]
+                {
+                    "Cash",
+                    "Card",
+                    "E-wallet",
+                    "Bank transfer"
+                });
+            }
+
+            if (cmbMethod.SelectedIndex < 0 && cmbMethod.Items.Count > 0)
+                cmbMethod.SelectedIndex = 0;
+
+            txtChargeDesc.MaxLength = 200;
         }
 
-        private void ShowTab(int index)
+        // ---------------------------------------------------------
+        // INVOICE LIST
+        // ---------------------------------------------------------
+
+        private void LoadInvoices()
         {
-            pnlCharges.Visible = index == 0;
-            pnlPayments.Visible = index == 1;
-            btnTabCharges.Kind = index == 0 ? ButtonKind.Primary : ButtonKind.Secondary;
-            btnTabPayments.Kind = index == 1 ? ButtonKind.Primary : ButtonKind.Secondary;
+            int previousInvoiceId = selectedInvoiceId;
+
+            dgvInvoices.Rows.Clear();
+            selectedInvoiceId = 0;
+
+            string sql = @"
+                SELECT
+                    i.InvoiceId,
+                    i.InvoiceNumber,
+                    p.FullName,
+                    i.InvoiceDate,
+                    ISNULL(ch.TotalAmount, 0) AS TotalAmount,
+                    ISNULL(py.PaidAmount, 0) AS PaidAmount
+                FROM dbo.Invoices i
+                INNER JOIN dbo.Appointments a
+                    ON i.AppointmentId = a.AppointmentId
+                INNER JOIN dbo.Patients p
+                    ON a.PatientId = p.PatientId
+                OUTER APPLY
+                (
+                    SELECT SUM(Amount) AS TotalAmount
+                    FROM dbo.InvoiceItems
+                    WHERE InvoiceId = i.InvoiceId
+                ) ch
+                OUTER APPLY
+                (
+                    SELECT SUM(Amount) AS PaidAmount
+                    FROM dbo.Payments
+                    WHERE InvoiceId = i.InvoiceId
+                ) py
+                ORDER BY i.InvoiceDate DESC, i.InvoiceId DESC;";
+
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlCommand command = new SqlCommand(sql, connection))
+                {
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            int invoiceId = Convert.ToInt32(reader["InvoiceId"]);
+
+                            decimal total = Convert.ToDecimal(reader["TotalAmount"]);
+                            decimal paid = Convert.ToDecimal(reader["PaidAmount"]);
+                            decimal balance = total - paid;
+
+                            string status = GetInvoiceStatus(total, paid);
+
+                            int rowIndex = dgvInvoices.Rows.Add(
+                                reader["InvoiceNumber"].ToString(),
+                                reader["FullName"].ToString(),
+                                Convert.ToDateTime(reader["InvoiceDate"]).ToString("MMM dd, yyyy"),
+                                total.ToString("N2"),
+                                paid.ToString("N2"),
+                                balance.ToString("N2"),
+                                status
+                            );
+
+                            dgvInvoices.Rows[rowIndex].Tag = invoiceId;
+
+                            if (invoiceId == previousInvoiceId)
+                                dgvInvoices.Rows[rowIndex].Selected = true;
+                        }
+                    }
+                }
+
+                if (dgvInvoices.Rows.Count > 0)
+                {
+                    if (dgvInvoices.SelectedRows.Count == 0)
+                        dgvInvoices.Rows[0].Selected = true;
+
+                    LoadSelectedInvoice();
+                }
+                else
+                {
+                    ClearInvoiceDetails();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load invoices.\n\n" + ex.Message,
+                    "Billing Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
         }
 
-        private void btnTabCharges_Click(object sender, EventArgs e) { ShowTab(0); }
-        private void btnTabPayments_Click(object sender, EventArgs e) { ShowTab(1); }
-
-        private void ShowInvoice(DataGridViewRow row)
+        private string GetInvoiceStatus(decimal total, decimal paid)
         {
-            if (row == null) return;
+            if (total <= 0)
+                return "No Charges";
 
-            string invoice = GridHelper.Cell(row, 0);
-            lblInvTitle.Text = invoice;
-            lblInvMeta.Text = GridHelper.Cell(row, 1) + "  |  " + GridHelper.Cell(row, 2);
-            lblTotalVal.Text = GridHelper.Cell(row, 3);
-            lblPaidVal.Text = GridHelper.Cell(row, 4);
-            lblBalanceVal.Text = GridHelper.Cell(row, 5);
-            lblStatusVal.Text = GridHelper.Cell(row, 6);
-            lblStatusVal.ForeColor = ThemeHelper.StatusColor(GridHelper.Cell(row, 6));
-            lblStatusVal.Font = AppTheme.BodyBold;
-            lblBalanceVal.Font = AppTheme.BodyBold;
+            if (paid <= 0)
+                return "Unpaid";
 
-            GridHelper.Fill(dgvCharges, DemoData.Charges(invoice));
-            GridHelper.Fill(dgvPayments, DemoData.Payments(invoice));
-            lblFeeHint.Text = "Default fee for the appointment type: \u20B1800.00";
+            if (paid >= total)
+                return "Paid";
+
+            return "Partially Paid";
+        }
+
+        // ---------------------------------------------------------
+        // SELECTED INVOICE
+        // ---------------------------------------------------------
+
+        private void dgvInvoices_SelectionChanged(object sender, EventArgs e)
+        {
+            LoadSelectedInvoice();
+        }
+
+        private void LoadSelectedInvoice()
+        {
+            if (dgvInvoices.SelectedRows.Count == 0)
+            {
+                ClearInvoiceDetails();
+                return;
+            }
+
+            DataGridViewRow row = dgvInvoices.SelectedRows[0];
+
+            if (row.Tag == null)
+                return;
+
+            selectedInvoiceId = Convert.ToInt32(row.Tag);
+
+            lblInvTitle.Text = "Invoice " + row.Cells["colInvoice"].Value;
+
+            lblInvMeta.Text =
+                row.Cells["colPatient"].Value + "  |  " +
+                row.Cells["colDate"].Value;
+
+            lblTotalVal.Text = row.Cells["colTotal"].Value.ToString();
+            lblPaidVal.Text = row.Cells["colPaid"].Value.ToString();
+            lblBalanceVal.Text = row.Cells["colBalance"].Value.ToString();
+            lblStatusVal.Text = row.Cells["colStatus"].Value.ToString();
+
+            LoadInvoiceCharges();
+            LoadInvoicePayments();
+        }
+
+        private void ClearInvoiceDetails()
+        {
+            selectedInvoiceId = 0;
+
+            lblInvTitle.Text = "Select an invoice";
+            lblInvMeta.Text = "";
+            lblTotalVal.Text = "0.00";
+            lblPaidVal.Text = "0.00";
+            lblBalanceVal.Text = "0.00";
+            lblStatusVal.Text = "No Invoice";
+
+            dgvCharges.Rows.Clear();
+            dgvPayments.Rows.Clear();
+        }
+
+        // ---------------------------------------------------------
+        // INVOICE CHARGES
+        // ---------------------------------------------------------
+
+        private void LoadInvoiceCharges()
+        {
+            dgvCharges.Rows.Clear();
+
+            if (selectedInvoiceId <= 0)
+                return;
+
+            string sql = @"
+                SELECT ItemId, Description, Amount
+                FROM dbo.InvoiceItems
+                WHERE InvoiceId = @InvoiceId
+                ORDER BY ItemId;";
+
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlCommand command = new SqlCommand(sql, connection))
+                {
+                    command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
+                        selectedInvoiceId;
+
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            int index = dgvCharges.Rows.Add(
+                                reader["Description"].ToString(),
+                                Convert.ToDecimal(reader["Amount"]).ToString("N2")
+                            );
+
+                            dgvCharges.Rows[index].Tag =
+                                Convert.ToInt32(reader["ItemId"]);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load invoice charges.\n\n" + ex.Message,
+                    "Billing Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
         }
 
         private void btnAddCharge_Click(object sender, EventArgs e)
         {
-            if (txtChargeDesc.Text.Trim() == "" || txtChargeAmount.Text.Trim() == "")
+            if (selectedInvoiceId <= 0)
             {
-                MessageBox.Show("Please enter a description and an amount.", "Add Charge", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please select an invoice first.");
                 return;
             }
 
-            dgvCharges.Rows.Add(txtChargeDesc.Text.Trim(), txtChargeAmount.Text.Trim());
-            txtChargeDesc.Clear();
-            txtChargeAmount.Clear();
-            MessageBox.Show("UI prototype: the charge was added to the list. Totals are not recalculated until billing is built.",
-                "Add Charge", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            string description = txtChargeDesc.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(description))
+            {
+                MessageBox.Show("Enter a charge description.");
+                txtChargeDesc.Focus();
+                return;
+            }
+
+            if (description.Length > 200)
+            {
+                MessageBox.Show("The description cannot exceed 200 characters.");
+                return;
+            }
+
+            decimal amount;
+
+            if (!decimal.TryParse(
+                txtChargeAmount.Text.Trim(),
+                NumberStyles.Number,
+                CultureInfo.CurrentCulture,
+                out amount) || amount <= 0)
+            {
+                MessageBox.Show("Enter a valid amount greater than zero.");
+                txtChargeAmount.Focus();
+                return;
+            }
+
+            string sql = @"
+                INSERT INTO dbo.InvoiceItems
+                    (InvoiceId, Description, Amount)
+                VALUES
+                    (@InvoiceId, @Description, @Amount);";
+
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlCommand command = new SqlCommand(sql, connection))
+                {
+                    command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
+                        selectedInvoiceId;
+
+                    command.Parameters.Add("@Description", SqlDbType.NVarChar, 200).Value =
+                        description;
+
+                    SqlParameter amountParameter =
+                        command.Parameters.Add("@Amount", SqlDbType.Decimal);
+
+                    amountParameter.Precision = 10;
+                    amountParameter.Scale = 2;
+                    amountParameter.Value = amount;
+
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+
+                txtChargeDesc.Clear();
+                txtChargeAmount.Clear();
+
+                LoadInvoices();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to add charge.\n\n" + ex.Message,
+                    "Billing Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
         }
+
+        // ---------------------------------------------------------
+        // PAYMENTS LIST
+        // ---------------------------------------------------------
+
+        private void LoadInvoicePayments()
+        {
+            dgvPayments.Rows.Clear();
+
+            if (selectedInvoiceId <= 0)
+                return;
+
+            string sql = @"
+                SELECT
+                    p.PaymentId,
+                    p.PaymentDate,
+                    p.Amount,
+                    p.Method,
+                    u.FullName
+                FROM dbo.Payments p
+                INNER JOIN dbo.Users u
+                    ON p.ReceivedByUserId = u.UserId
+                WHERE p.InvoiceId = @InvoiceId
+                ORDER BY p.PaymentDate DESC, p.PaymentId DESC;";
+
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlCommand command = new SqlCommand(sql, connection))
+                {
+                    command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
+                        selectedInvoiceId;
+
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            int index = dgvPayments.Rows.Add(
+                                Convert.ToDateTime(reader["PaymentDate"]).ToString("MMM dd, yyyy"),
+                                Convert.ToDecimal(reader["Amount"]).ToString("N2"),
+                                reader["Method"].ToString(),
+                                reader["FullName"].ToString()
+                            );
+
+                            dgvPayments.Rows[index].Tag =
+                                Convert.ToInt32(reader["PaymentId"]);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load payments.\n\n" + ex.Message,
+                    "Billing Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+        // ---------------------------------------------------------
+        // RECORD PAYMENT - FIXED
+        // ---------------------------------------------------------
 
         private void btnRecordPayment_Click(object sender, EventArgs e)
         {
-            if (txtPayAmount.Text.Trim() == "")
+            if (selectedInvoiceId <= 0)
             {
-                MessageBox.Show("Please enter the payment amount.", "Record Payment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please select an invoice first.");
                 return;
             }
 
-            MessageBox.Show("UI prototype: the payment was not recorded because no database is connected yet.", "Record Payment",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (UiSession.UserId <= 0)
+            {
+                MessageBox.Show("No logged-in user was found.");
+                return;
+            }
+
+            decimal amount;
+
+            if (!decimal.TryParse(
+                txtPayAmount.Text.Trim(),
+                NumberStyles.Number,
+                CultureInfo.CurrentCulture,
+                out amount) || amount <= 0)
+            {
+                MessageBox.Show(
+                    "Enter a valid payment amount greater than zero.",
+                    "Invalid Amount",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                txtPayAmount.Focus();
+                return;
+            }
+
+            if (cmbMethod.SelectedItem == null)
+            {
+                MessageBox.Show("Select a payment method.");
+                return;
+            }
+
+            string method = cmbMethod.SelectedItem.ToString();
+
+            if (method != "Cash" &&
+                method != "Card" &&
+                method != "E-wallet" &&
+                method != "Bank transfer")
+            {
+                MessageBox.Show("Invalid payment method.");
+                return;
+            }
+
+            int invoiceId = selectedInvoiceId;
+            string receiptNumber = "";
+
+            try
+            {
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                {
+                    connection.Open();
+
+                    using (SqlTransaction transaction =
+                        connection.BeginTransaction(IsolationLevel.Serializable))
+                    {
+                        try
+                        {
+                            // Calculate the remaining invoice balance.
+                            string balanceSql = @"
+                                SELECT
+                                    ISNULL((
+                                        SELECT SUM(Amount)
+                                        FROM dbo.InvoiceItems
+                                        WHERE InvoiceId = @InvoiceId
+                                    ), 0)
+                                    -
+                                    ISNULL((
+                                        SELECT SUM(Amount)
+                                        FROM dbo.Payments
+                                        WHERE InvoiceId = @InvoiceId
+                                    ), 0);";
+
+                            decimal balance;
+
+                            using (SqlCommand command =
+                                new SqlCommand(balanceSql, connection, transaction))
+                            {
+                                command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
+                                    invoiceId;
+
+                                balance = Convert.ToDecimal(command.ExecuteScalar());
+                            }
+
+                            if (balance <= 0)
+                            {
+                                transaction.Rollback();
+
+                                MessageBox.Show(
+                                    "This invoice has already been fully paid or has no charges.",
+                                    "Payment",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Information
+                                );
+
+                                LoadInvoices();
+                                return;
+                            }
+
+                            if (amount > balance)
+                            {
+                                transaction.Rollback();
+
+                                MessageBox.Show(
+                                    "Payment cannot exceed the remaining balance of " +
+                                    balance.ToString("N2") + ".",
+                                    "Invalid Payment",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Warning
+                                );
+
+                                return;
+                            }
+
+                            // IMPORTANT:
+                            // ReceiptNumber is a computed column.
+                            // Do not include it in the INSERT statement.
+
+                            string insertSql = @"
+                                INSERT INTO dbo.Payments
+                                (
+                                    InvoiceId,
+                                    Amount,
+                                    PaymentDate,
+                                    Method,
+                                    ReceivedByUserId
+                                )
+                                VALUES
+                                (
+                                    @InvoiceId,
+                                    @Amount,
+                                    @PaymentDate,
+                                    @Method,
+                                    @ReceivedByUserId
+                                );
+
+                                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                            int paymentId;
+
+                            using (SqlCommand command =
+                                new SqlCommand(insertSql, connection, transaction))
+                            {
+                                command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
+                                    invoiceId;
+
+                                SqlParameter amountParameter =
+                                    command.Parameters.Add("@Amount", SqlDbType.Decimal);
+
+                                amountParameter.Precision = 10;
+                                amountParameter.Scale = 2;
+                                amountParameter.Value = amount;
+
+                                command.Parameters.Add("@PaymentDate", SqlDbType.Date).Value =
+                                    dtpPayDate.Value.Date;
+
+                                command.Parameters.Add("@Method", SqlDbType.NVarChar, 40).Value =
+                                    method;
+
+                                command.Parameters.Add("@ReceivedByUserId", SqlDbType.Int).Value =
+                                    UiSession.UserId;
+
+                                paymentId = Convert.ToInt32(command.ExecuteScalar());
+                            }
+
+                            // Retrieve the automatically generated receipt number.
+                            string receiptSql = @"
+                                SELECT ReceiptNumber
+                                FROM dbo.Payments
+                                WHERE PaymentId = @PaymentId;";
+
+                            using (SqlCommand command =
+                                new SqlCommand(receiptSql, connection, transaction))
+                            {
+                                command.Parameters.Add("@PaymentId", SqlDbType.Int).Value =
+                                    paymentId;
+
+                                object result = command.ExecuteScalar();
+
+                                receiptNumber =
+                                    result == null || result == DBNull.Value
+                                    ? ""
+                                    : result.ToString();
+                            }
+
+                            transaction.Commit();
+                        }
+                        catch
+                        {
+                            transaction.Rollback();
+                            throw;
+                        }
+                    }
+                }
+
+                txtPayAmount.Clear();
+
+                LoadInvoices();
+
+                MessageBox.Show(
+                    "Payment recorded successfully.\n\n" +
+                    "Receipt Number: " + receiptNumber +
+                    "\nAmount: " + amount.ToString("N2"),
+                    "Payment Saved",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to record payment.\n\n" + ex.Message,
+                    "Payment Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
         }
+
+        // ---------------------------------------------------------
+        // PRINT RECEIPT
+        // ---------------------------------------------------------
 
         private void btnPrintReceipt_Click(object sender, EventArgs e)
         {
-            DataGridViewRow row = GridHelper.Selected(dgvInvoices);
-            if (row == null)
+            if (selectedInvoiceId <= 0 ||
+                dgvInvoices.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select an invoice first.", "Print Receipt", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Please select an invoice first.");
                 return;
             }
 
-            using (var form = new frmReceipt(GridHelper.Cell(row, 0), GridHelper.Cell(row, 1), GridHelper.Cell(row, 2),
-                       GridHelper.Cell(row, 3), GridHelper.Cell(row, 4), GridHelper.Cell(row, 5), GridHelper.Cell(row, 6)))
-                form.ShowDialog(FindForm());
+            DataGridViewRow row = dgvInvoices.SelectedRows[0];
+
+            string invoiceNo = Convert.ToString(
+                row.Cells["colInvoice"].Value);
+
+            string patient = Convert.ToString(
+                row.Cells["colPatient"].Value);
+
+            string date = Convert.ToString(
+                row.Cells["colDate"].Value);
+
+            string total = Convert.ToString(
+                row.Cells["colTotal"].Value);
+
+            string paid = Convert.ToString(
+                row.Cells["colPaid"].Value);
+
+            string balance = Convert.ToString(
+                row.Cells["colBalance"].Value);
+
+            string status = Convert.ToString(
+                row.Cells["colStatus"].Value);
+
+            using (frmReceipt receipt = new frmReceipt(
+                invoiceNo,
+                patient,
+                date,
+                total,
+                paid,
+                balance,
+                status))
+            {
+                receipt.ShowDialog();
+            }
+        }
+
+        // ---------------------------------------------------------
+        // TABS
+        // ---------------------------------------------------------
+
+        private void btnTabCharges_Click(object sender, EventArgs e)
+        {
+            ShowChargesTab();
+        }
+
+        private void btnTabPayments_Click(object sender, EventArgs e)
+        {
+            ShowPaymentsTab();
+        }
+
+        private void ShowChargesTab()
+        {
+            pnlCharges.Visible = true;
+            pnlPayments.Visible = false;
+
+            pnlCharges.BringToFront();
+
+            btnTabCharges.Enabled = false;
+            btnTabPayments.Enabled = true;
+        }
+
+        private void ShowPaymentsTab()
+        {
+            pnlCharges.Visible = false;
+            pnlPayments.Visible = true;
+
+            pnlPayments.BringToFront();
+
+            btnTabCharges.Enabled = true;
+            btnTabPayments.Enabled = false;
         }
     }
 }
