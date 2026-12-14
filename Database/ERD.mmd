@@ -1,0 +1,155 @@
+erDiagram
+    Roles ||--o{ Users : "RoleId"
+    Users ||--o| Providers : "UserId"
+    Users ||--o{ AccessLogs : "UserId"
+    Patients ||--o{ AccessLogs : "PatientId"
+    Providers ||--o{ ProviderAvailability : "ProviderId"
+    Providers ||--o{ ProviderBlockedTime : "ProviderId"
+    Patients ||--o| PatientProfiles : "PatientId"
+    Patients ||--o{ Appointments : "PatientId"
+    Providers ||--o{ Appointments : "ProviderId"
+    AppointmentTypes ||--o{ Appointments : "TypeId"
+    AppointmentStatuses ||--o{ Appointments : "StatusId"
+    Users ||--o{ Appointments : "CreatedByUserId"
+    Appointments ||--o| Visits : "AppointmentId"
+    Visits ||--o{ Diagnoses : "VisitId"
+    Visits ||--o{ Prescriptions : "VisitId"
+    Appointments ||--o| Invoices : "AppointmentId"
+    Invoices ||--o{ InvoiceItems : "InvoiceId"
+    Invoices ||--o{ Payments : "InvoiceId"
+    Users ||--o{ Payments : "ReceivedByUserId"
+    Roles {
+        int RoleId PK
+        nvarchar30 RoleName UK
+    }
+    Users {
+        int_identity UserId PK
+        int RoleId FK
+        nvarchar50 Username UK
+        nvarchar256 PasswordHash 
+        nvarchar100 FullName 
+        bit IsActive 
+        datetime20 CreatedAt 
+    }
+    ClinicSettings {
+        nvarchar50 SettingKey PK
+        nvarchar500 SettingValue 
+    }
+    Providers {
+        int_identity ProviderId PK
+        int UserId FK,UK
+        nvarchar100 Specialty 
+        nvarchar30 ContactNumber 
+        bit IsActive 
+    }
+    ProviderAvailability {
+        int_identity AvailabilityId PK
+        int ProviderId FK
+        tinyint DayOfWeek UK
+        time0 StartTime 
+        time0 EndTime 
+        time0 BreakStart 
+        time0 BreakEnd 
+        int SlotMinutes 
+    }
+    ProviderBlockedTime {
+        int_identity BlockId PK
+        int ProviderId FK
+        datetime20 StartTime 
+        datetime20 EndTime 
+        nvarchar200 Reason 
+    }
+    Patients {
+        int_identity PatientId PK
+        computed_persisted PatientNumber UK
+        nvarchar100 FullName 
+        date DateOfBirth 
+        nvarchar30 ContactNumber 
+        nvarchar100 EmergencyContactName 
+        nvarchar30 EmergencyContactNumber 
+        bit ConsentGiven 
+        date ConsentDate 
+        bit IsActive 
+    }
+    PatientProfiles {
+        int_identity ProfileId PK
+        int PatientId FK,UK
+        nvarchar500 Allergies 
+        nvarchar1000 MedicalHistory 
+        nvarchar1000 Notes 
+    }
+    AccessLogs {
+        int_identity LogId PK
+        int UserId FK
+        int PatientId FK
+        nvarchar50 Action 
+        datetime20 AccessTime 
+    }
+    AppointmentTypes {
+        int_identity TypeId PK
+        nvarchar50 TypeName UK
+        int DurationMinutes 
+        decimal10_2 DefaultFee 
+    }
+    AppointmentStatuses {
+        int StatusId PK
+        nvarchar30 StatusName UK
+    }
+    Appointments {
+        int_identity AppointmentId PK
+        int PatientId FK
+        int ProviderId FK
+        int TypeId FK
+        int StatusId FK
+        datetime20 StartTime 
+        datetime20 EndTime 
+        nvarchar300 ReasonForVisit 
+        nvarchar300 CancellationReason 
+        datetime20 CheckInTime 
+        int CreatedByUserId FK
+    }
+    Visits {
+        int_identity VisitId PK
+        int AppointmentId FK,UK
+        date VisitDate 
+        nvarchar500 ChiefComplaint 
+        nvarchar2000 Observations 
+        nvarchar2000 TreatmentPlan 
+        bit IsComplete 
+        datetime20 CompletedAt 
+    }
+    Diagnoses {
+        int_identity DiagnosisId PK
+        int VisitId FK
+        nvarchar300 Description 
+    }
+    Prescriptions {
+        int_identity PrescriptionId PK
+        int VisitId FK
+        nvarchar100 MedicationName 
+        nvarchar50 Dosage 
+        nvarchar50 Frequency 
+        nvarchar50 Duration 
+        nvarchar300 Instructions 
+    }
+    Invoices {
+        int_identity InvoiceId PK
+        computed_persisted InvoiceNumber UK
+        int AppointmentId FK,UK
+        date InvoiceDate 
+    }
+    InvoiceItems {
+        int_identity ItemId PK
+        int InvoiceId FK
+        nvarchar200 Description 
+        decimal10_2 Amount 
+    }
+    Payments {
+        int_identity PaymentId PK
+        computed_persisted ReceiptNumber 
+        int InvoiceId FK
+        decimal10_2 Amount 
+        date PaymentDate 
+        nvarchar20 Method 
+        int ReceivedByUserId FK
+    }
