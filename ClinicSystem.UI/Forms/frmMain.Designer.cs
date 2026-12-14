@@ -104,7 +104,7 @@ namespace ClinicSystem.UI.Forms
             this.lblClinicName.ForeColor = System.Drawing.SystemColors.ControlLightLight;
             this.lblClinicName.Location = new System.Drawing.Point(76, 25);
             this.lblClinicName.Name = "lblClinicName";
-            this.lblClinicName.Size = new System.Drawing.Size(112, 16);
+            this.lblClinicName.Size = new System.Drawing.Size(92, 13);
             this.lblClinicName.TabIndex = 1;
             this.lblClinicName.Text = "CareFirst Clinic";
             // 
@@ -115,7 +115,7 @@ namespace ClinicSystem.UI.Forms
             this.lblClinicTagline.ForeColor = System.Drawing.SystemColors.ControlLightLight;
             this.lblClinicTagline.Location = new System.Drawing.Point(77, 49);
             this.lblClinicTagline.Name = "lblClinicTagline";
-            this.lblClinicTagline.Size = new System.Drawing.Size(148, 16);
+            this.lblClinicTagline.Size = new System.Drawing.Size(121, 13);
             this.lblClinicTagline.TabIndex = 2;
             this.lblClinicTagline.Text = "Appointment System";
             // 
@@ -158,7 +158,7 @@ namespace ClinicSystem.UI.Forms
             this.lblPageTitle.AutoSize = true;
             this.lblPageTitle.Location = new System.Drawing.Point(28, 12);
             this.lblPageTitle.Name = "lblPageTitle";
-            this.lblPageTitle.Size = new System.Drawing.Size(69, 16);
+            this.lblPageTitle.Size = new System.Drawing.Size(55, 13);
             this.lblPageTitle.TabIndex = 0;
             this.lblPageTitle.Text = "Page Title";
             // 
@@ -167,7 +167,7 @@ namespace ClinicSystem.UI.Forms
             this.lblBreadcrumb.AutoSize = true;
             this.lblBreadcrumb.Location = new System.Drawing.Point(30, 44);
             this.lblBreadcrumb.Name = "lblBreadcrumb";
-            this.lblBreadcrumb.Size = new System.Drawing.Size(93, 16);
+            this.lblBreadcrumb.Size = new System.Drawing.Size(77, 13);
             this.lblBreadcrumb.TabIndex = 1;
             this.lblBreadcrumb.Text = "Home  /  Page";
             // 
@@ -180,6 +180,7 @@ namespace ClinicSystem.UI.Forms
             this.txtGlobalSearch.PlaceholderText = "Search patients, appointments...";
             this.txtGlobalSearch.Size = new System.Drawing.Size(280, 38);
             this.txtGlobalSearch.TabIndex = 2;
+            this.txtGlobalSearch.Load += new System.EventHandler(this.txtGlobalSearch_Load);
             // 
             // lblUserName
             // 

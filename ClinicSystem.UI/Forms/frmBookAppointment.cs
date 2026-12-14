@@ -28,6 +28,14 @@ namespace ClinicSystem.UI.Forms
             "60 minutes  |  default fee \u20B11,200.00"
         };
 
+        // Active patients: typing the ID (for example "P-0002") suggests the matching patient name.
+        // Inactive patients are hidden from new bookings.
+        private static readonly string[] PatientChoices =
+        {
+            "P-0001  Maria Santos", "P-0002  Juan Dela Cruz", "P-0003  Ana Reyes", "P-0004  Carlo Mendoza",
+            "P-0005  Liza Fernandez", "P-0006  Mark Villanueva", "P-0008  Paolo Garcia"
+        };
+
         private ModernButton _selectedSlot;
         private readonly BookingMode _mode;
 
@@ -41,11 +49,16 @@ namespace ClinicSystem.UI.Forms
             InitializeComponent();
             ThemeHelper.Apply(this);
 
-            cmbPatient.SelectedIndex = 0;
+            cmbPatient.Items.AddRange(PatientChoices);
+            cmbPatient.Leave += delegate { ResolvePatient(); };
+            // Rescheduling keeps the booked patient; a new booking starts empty so the ID can be typed.
+            if (mode == BookingMode.Reschedule) cmbPatient.SelectedIndex = 0;
             cmbProvider.SelectedIndex = 0;
             cmbType.SelectedIndex = 0;
             dtpDate.MinDate = DateTime.Today;
-            txtRequester.Visible = false;
+            txtRequesterFirst.Visible = false;
+            lblRequesterLast.Visible = false;
+            txtRequesterLast.Visible = false;
             txtRequestContact.Visible = false;
 
             cmbProvider.SelectedIndexChanged += delegate { BuildSlots(); };
@@ -66,9 +79,11 @@ namespace ClinicSystem.UI.Forms
                 Text = "Request an Appointment";
                 lblTitle.Text = "Request an Appointment";
                 lblSubtitle.Text = "The clinic will confirm your request. Pick a free slot you prefer.";
-                lblPatient.Text = "Your full name *";
+                lblPatient.Text = "First name *";
                 cmbPatient.Visible = false;
-                txtRequester.Visible = true;
+                txtRequesterFirst.Visible = true;
+                lblRequesterLast.Visible = true;
+                txtRequesterLast.Visible = true;
                 lblDurationCap.Text = "Contact number *";
                 lblDurationVal.Visible = false;
                 txtRequestContact.Visible = true;
@@ -116,6 +131,26 @@ namespace ClinicSystem.UI.Forms
             _selectedSlot.Kind = ButtonKind.Primary;
         }
 
+        /// <summary>Selects the patient whose ID was typed (for example "P-0002"). Returns false when no patient matches.</summary>
+        private bool ResolvePatient()
+        {
+            if (cmbPatient.SelectedIndex >= 0) return true;
+
+            string typed = cmbPatient.Text.Trim();
+            if (typed.Length == 0) return false;
+
+            for (int i = 0; i < cmbPatient.Items.Count; i++)
+            {
+                string item = (string)cmbPatient.Items[i];
+                if (item.Equals(typed, StringComparison.OrdinalIgnoreCase) || item.StartsWith(typed + " ", StringComparison.OrdinalIgnoreCase))
+                {
+                    cmbPatient.SelectedIndex = i;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void btnCancel_Click(object sender, EventArgs e)
         {
             Close();
@@ -123,9 +158,15 @@ namespace ClinicSystem.UI.Forms
 
         private void btnConfirm_Click(object sender, EventArgs e)
         {
-            if (_mode == BookingMode.Request && (txtRequester.Text.Trim() == "" || txtRequestContact.Text.Trim() == ""))
+            if (_mode == BookingMode.Request && (txtRequesterFirst.Text.Trim() == "" || txtRequesterLast.Text.Trim() == "" || txtRequestContact.Text.Trim() == ""))
             {
-                MessageBox.Show("Please enter your full name and contact number.", "Request an Appointment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please enter your first name, last name and contact number.", "Request an Appointment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (_mode != BookingMode.Request && !ResolvePatient())
+            {
+                MessageBox.Show("Please type a patient ID such as P-0001 and pick the patient from the list.", "Appointment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                cmbPatient.Focus();
                 return;
             }
             if (_selectedSlot == null)

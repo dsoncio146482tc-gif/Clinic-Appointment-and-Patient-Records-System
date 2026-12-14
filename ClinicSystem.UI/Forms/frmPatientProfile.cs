@@ -21,7 +21,11 @@ namespace ClinicSystem.UI.Forms
 
             lblPatientName.Text = name;
             lblPatientMeta.Text = number + "  |  " + status;
-            txtFullName.Text = name;
+
+            string first, last;
+            SplitName(name, out first, out last);
+            txtFirstName.Text = first;
+            txtLastName.Text = last;
 
             DateTime parsed;
             if (DateTime.TryParse(birth, out parsed)) dtpBirthDate.Value = parsed;
@@ -44,11 +48,20 @@ namespace ClinicSystem.UI.Forms
             ThemeHelper.EnableStatusColors(dgvAppts, "colApptStatus");
         }
 
+        /// <summary>Splits a display name such as "Sample Patient One" into first name "Sample Patient" and last name "One".</summary>
+        private static void SplitName(string fullName, out string first, out string last)
+        {
+            string name = (fullName ?? "").Trim();
+            int space = name.LastIndexOf(' ');
+            first = space < 0 ? name : name.Substring(0, space).Trim();
+            last = space < 0 ? "" : name.Substring(space + 1).Trim();
+        }
+
         private void btnSaveProfile_Click(object sender, EventArgs e)
         {
-            if (txtFullName.Text.Trim() == "" || txtContact.Text.Trim() == "")
+            if (txtFirstName.Text.Trim() == "" || txtLastName.Text.Trim() == "" || txtContact.Text.Trim() == "")
             {
-                MessageBox.Show("Please enter the full name and the contact number.", "Missing information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please enter the first name, last name and the contact number.", "Missing information", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 

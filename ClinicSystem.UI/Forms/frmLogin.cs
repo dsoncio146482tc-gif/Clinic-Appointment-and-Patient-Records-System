@@ -5,48 +5,98 @@ using ClinicSystem.UI.Theme;
 
 namespace ClinicSystem.UI.Forms
 {
-
     public partial class frmLogin : Form
     {
+        private DemoAccount _signedInAccount;
+        private readonly Timer _redirectTimer = new Timer { Interval = 900 };
+
         public frmLogin()
         {
             InitializeComponent();
             ThemeHelper.Apply(this);
 
-            pnlBrand.BackColor = AppTheme.Primary;
+            
+            pnlBrand.BackColor = Color.White;
             lblBrandName.Font = new Font("Segoe UI Semibold", 20f);
-            lblBrandName.ForeColor = Color.White;
+            lblBrandName.ForeColor = AppTheme.Primary;
             lblBrandTag1.Font = AppTheme.Body;
-            lblBrandTag1.ForeColor = AppTheme.SidebarMuted;
+            lblBrandTag1.ForeColor = AppTheme.TextMain;
             lblBrandTag2.Font = AppTheme.Body;
-            lblBrandTag2.ForeColor = AppTheme.SidebarMuted;
+            lblBrandTag2.ForeColor = AppTheme.TextMain;
             foreach (Label l in new[] { lblFeat1, lblFeat2, lblFeat3 })
             {
-                l.Font = AppTheme.Body;
-                l.ForeColor = AppTheme.SidebarText;
+                l.Font = AppTheme.BodyBold;
+                l.ForeColor = AppTheme.Primary;
             }
+            foreach (Label l in new[] { lblBrandName, lblBrandTag1, lblBrandTag2, lblFeat1, lblFeat2, lblFeat3 })
+                l.BackColor = Color.Transparent;
 
-            cmbRole.SelectedIndex = 1;
+            
+            lblRoleStatus.Font = AppTheme.BodyBold;
+            lblRoleStatus.ForeColor = AppTheme.Success;
+            lblRoleStatus.Visible = false;
+
+            _redirectTimer.Tick += RedirectTimer_Tick;
+            FormClosed += delegate { _redirectTimer.Dispose(); };
         }
 
         private void btnRequest_Click(object sender, EventArgs e)
         {
-       
             using (var form = new frmBookAppointment(BookingMode.Request, null))
                 form.ShowDialog(this);
         }
 
         private void btnLogin_Click(object sender, EventArgs e)
         {
+            lblRoleStatus.Visible = false;
+
             if (txtUsername.Text.Trim() == "" || txtPassword.Text == "")
             {
-                MessageBox.Show("Please enter your username and password.", "Login", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please enter your username and password.", "Login",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            UiSession.SignInAs((UserRole)Enum.Parse(typeof(UserRole), cmbRole.Text));
+            DemoAccount account = DemoAuth.Authenticate(txtUsername.Text.Trim(), txtPassword.Text);
+            if (account == null)
+            {
+                
+                MessageBox.Show("Invalid username or password.", "Login",
+    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                txtPassword.Text = "";
+                txtPassword.Focus();
+                return;
+            }
+
+            
+            _signedInAccount = account;
+            lblRoleStatus.Text = "Logging in as " + account.Role + "...";
+            lblRoleStatus.Visible = true;
+
+            btnLogin.Enabled = false;
+            btnRequest.Enabled = false;
+            txtUsername.Enabled = false;
+            txtPassword.Enabled = false;
+
+            _redirectTimer.Start();
+        }
+
+        private void RedirectTimer_Tick(object sender, EventArgs e)
+        {
+            _redirectTimer.Stop();
+            UiSession.SignIn(_signedInAccount);
             DialogResult = DialogResult.OK;
             Close();
+        }
+
+        private void picLogo_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void txtPassword_Load(object sender, EventArgs e)
+        {
+
         }
     }
 }

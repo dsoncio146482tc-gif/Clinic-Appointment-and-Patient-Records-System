@@ -25,8 +25,10 @@ namespace ClinicSystem.UI.Forms
             this.btnCancel = new ClinicSystem.UI.Controls.ModernButton();
             this.btnSave = new ClinicSystem.UI.Controls.ModernButton();
             this.lblProfileTitle = new System.Windows.Forms.Label();
-            this.lblUser = new System.Windows.Forms.Label();
-            this.cmbUser = new System.Windows.Forms.ComboBox();
+            this.lblFirstName = new System.Windows.Forms.Label();
+            this.txtFirstName = new System.Windows.Forms.TextBox();
+            this.lblLastName = new System.Windows.Forms.Label();
+            this.txtLastName = new System.Windows.Forms.TextBox();
             this.lblSpecialty = new System.Windows.Forms.Label();
             this.txtSpecialty = new System.Windows.Forms.TextBox();
             this.lblContact = new System.Windows.Forms.Label();
@@ -35,10 +37,10 @@ namespace ClinicSystem.UI.Forms
             this.lblWeeklyTitle = new System.Windows.Forms.Label();
             this.colWorking = new System.Windows.Forms.DataGridViewCheckBoxColumn();
             this.colDay = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colStart = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colEnd = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colBreakStart = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colBreakEnd = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colStart = new System.Windows.Forms.DataGridViewComboBoxColumn();
+            this.colEnd = new System.Windows.Forms.DataGridViewComboBoxColumn();
+            this.colBreakStart = new System.Windows.Forms.DataGridViewComboBoxColumn();
+            this.colBreakEnd = new System.Windows.Forms.DataGridViewComboBoxColumn();
             this.colSlot = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.dgvWeekly = new System.Windows.Forms.DataGridView();
             this.lblBlockedTitle = new System.Windows.Forms.Label();
@@ -69,7 +71,7 @@ namespace ClinicSystem.UI.Forms
             this.lblSubtitle.Location = new System.Drawing.Point(26, 48);
             this.lblSubtitle.Name = "lblSubtitle";
             this.lblSubtitle.TabIndex = 1;
-            this.lblSubtitle.Text = "A provider is a user account with the Provider role. Set working days, hours, breaks and slot length.";
+            this.lblSubtitle.Text = "Set working days, hours, breaks and slot length.";
             this.lblSubtitle.Tag = "muted";
             // 
             // cardProfile
@@ -80,8 +82,10 @@ namespace ClinicSystem.UI.Forms
             this.cardProfile.Size = new System.Drawing.Size(952, 112);
             this.cardProfile.TabIndex = 2;
             this.cardProfile.Controls.Add(this.lblProfileTitle);
-            this.cardProfile.Controls.Add(this.lblUser);
-            this.cardProfile.Controls.Add(this.cmbUser);
+            this.cardProfile.Controls.Add(this.lblFirstName);
+            this.cardProfile.Controls.Add(this.txtFirstName);
+            this.cardProfile.Controls.Add(this.lblLastName);
+            this.cardProfile.Controls.Add(this.txtLastName);
             this.cardProfile.Controls.Add(this.lblSpecialty);
             this.cardProfile.Controls.Add(this.txtSpecialty);
             this.cardProfile.Controls.Add(this.lblContact);
@@ -137,71 +141,82 @@ namespace ClinicSystem.UI.Forms
             this.lblProfileTitle.Text = "Provider Profile";
             this.lblProfileTitle.Tag = "cardtitle";
             // 
-            // lblUser
+            // lblFirstName
             // 
-            this.lblUser.AutoSize = true;
-            this.lblUser.Location = new System.Drawing.Point(16, 44);
-            this.lblUser.Name = "lblUser";
-            this.lblUser.TabIndex = 8;
-            this.lblUser.Text = "User account *";
-            this.lblUser.Tag = "muted";
+            this.lblFirstName.AutoSize = true;
+            this.lblFirstName.Location = new System.Drawing.Point(16, 44);
+            this.lblFirstName.Name = "lblFirstName";
+            this.lblFirstName.TabIndex = 8;
+            this.lblFirstName.Text = "First name *";
+            this.lblFirstName.Tag = "muted";
             // 
-            // cmbUser
+            // txtFirstName
             // 
-            this.cmbUser.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbUser.FormattingEnabled = true;
-            this.cmbUser.Items.AddRange(new object[] {
-            "Dr. Sample One",
-            "Dr. Sample Two",
-            "Dr. Sample Three"});
-            this.cmbUser.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
-            this.cmbUser.Location = new System.Drawing.Point(16, 64);
-            this.cmbUser.Name = "cmbUser";
-            this.cmbUser.Size = new System.Drawing.Size(250, 25);
-            this.cmbUser.TabIndex = 9;
+            this.txtFirstName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.txtFirstName.Location = new System.Drawing.Point(16, 64);
+            this.txtFirstName.Name = "txtFirstName";
+            this.txtFirstName.Size = new System.Drawing.Size(200, 26);
+            this.txtFirstName.TabIndex = 9;
+            // 
+            // lblLastName
+            // 
+            this.lblLastName.AutoSize = true;
+            this.lblLastName.Location = new System.Drawing.Point(232, 44);
+            this.lblLastName.Name = "lblLastName";
+            this.lblLastName.TabIndex = 10;
+            this.lblLastName.Text = "Last name *";
+            this.lblLastName.Tag = "muted";
+            // 
+            // txtLastName
+            // 
+            this.txtLastName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
+            this.txtLastName.Location = new System.Drawing.Point(232, 64);
+            this.txtLastName.Name = "txtLastName";
+            this.txtLastName.Size = new System.Drawing.Size(200, 26);
+            this.txtLastName.TabIndex = 11;
             // 
             // lblSpecialty
             // 
             this.lblSpecialty.AutoSize = true;
-            this.lblSpecialty.Location = new System.Drawing.Point(282, 44);
+            this.lblSpecialty.Location = new System.Drawing.Point(448, 44);
             this.lblSpecialty.Name = "lblSpecialty";
-            this.lblSpecialty.TabIndex = 10;
+            this.lblSpecialty.TabIndex = 12;
             this.lblSpecialty.Text = "Specialty *";
             this.lblSpecialty.Tag = "muted";
             // 
             // txtSpecialty
             // 
             this.txtSpecialty.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
-            this.txtSpecialty.Location = new System.Drawing.Point(282, 64);
+            this.txtSpecialty.Location = new System.Drawing.Point(448, 64);
             this.txtSpecialty.Name = "txtSpecialty";
-            this.txtSpecialty.Size = new System.Drawing.Size(250, 26);
-            this.txtSpecialty.TabIndex = 11;
+            this.txtSpecialty.Size = new System.Drawing.Size(200, 26);
+            this.txtSpecialty.TabIndex = 13;
             // 
             // lblContact
             // 
             this.lblContact.AutoSize = true;
-            this.lblContact.Location = new System.Drawing.Point(548, 44);
+            this.lblContact.Location = new System.Drawing.Point(664, 44);
             this.lblContact.Name = "lblContact";
-            this.lblContact.TabIndex = 12;
+            this.lblContact.TabIndex = 14;
             this.lblContact.Text = "Contact number";
             this.lblContact.Tag = "muted";
             // 
             // txtContact
             // 
             this.txtContact.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
-            this.txtContact.Location = new System.Drawing.Point(548, 64);
+            this.txtContact.Location = new System.Drawing.Point(664, 64);
             this.txtContact.Name = "txtContact";
-            this.txtContact.Size = new System.Drawing.Size(250, 26);
-            this.txtContact.TabIndex = 13;
+            this.txtContact.Size = new System.Drawing.Size(170, 26);
+            this.txtContact.TabIndex = 15;
             // 
             // chkActive
             // 
             this.chkActive.AutoSize = true;
             this.chkActive.Checked = true;
             this.chkActive.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.chkActive.Location = new System.Drawing.Point(826, 67);
+            this.chkActive.Location = new System.Drawing.Point(854, 67);
             this.chkActive.Name = "chkActive";
-            this.chkActive.TabIndex = 14;
+            this.chkActive.TabIndex = 16;
             this.chkActive.Text = "Active";
             // 
             // lblWeeklyTitle
@@ -222,6 +237,12 @@ namespace ClinicSystem.UI.Forms
             this.dgvWeekly.MultiSelect = false;
             this.dgvWeekly.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.dgvWeekly.ReadOnly = false;
+            this.dgvWeekly.EditMode = System.Windows.Forms.DataGridViewEditMode.EditOnEnter;
+            this.dgvWeekly.CellBeginEdit += new System.Windows.Forms.DataGridViewCellCancelEventHandler(this.dgvWeekly_CellBeginEdit);
+            this.dgvWeekly.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvWeekly_CellClick);
+            this.dgvWeekly.CellValueChanged += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvWeekly_CellValueChanged);
+            this.dgvWeekly.CurrentCellDirtyStateChanged += new System.EventHandler(this.dgvWeekly_CurrentCellDirtyStateChanged);
+            this.dgvWeekly.DataError += new System.Windows.Forms.DataGridViewDataErrorEventHandler(this.dgvWeekly_DataError);
             this.dgvWeekly.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colWorking,
             this.colDay,
@@ -277,8 +298,8 @@ namespace ClinicSystem.UI.Forms
             // 
             // colWorking
             // 
-            this.colWorking.FillWeight = 36F;
-            this.colWorking.HeaderText = "Works";
+            this.colWorking.FillWeight = 44F;
+            this.colWorking.HeaderText = "Working";
             this.colWorking.Name = "colWorking";
             // 
             // colDay
@@ -290,31 +311,47 @@ namespace ClinicSystem.UI.Forms
             // 
             // colStart
             // 
+            this.colStart.DisplayStyle = System.Windows.Forms.DataGridViewComboBoxDisplayStyle.Nothing;
+            this.colStart.DisplayStyleForCurrentCellOnly = true;
             this.colStart.FillWeight = 55F;
+            this.colStart.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.colStart.HeaderText = "Start";
+            this.colStart.MaxDropDownItems = 8;
             this.colStart.Name = "colStart";
-            this.colStart.ReadOnly = true;
+            this.colStart.Sorted = false;
             // 
             // colEnd
             // 
+            this.colEnd.DisplayStyle = System.Windows.Forms.DataGridViewComboBoxDisplayStyle.Nothing;
+            this.colEnd.DisplayStyleForCurrentCellOnly = true;
             this.colEnd.FillWeight = 55F;
+            this.colEnd.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.colEnd.HeaderText = "End";
+            this.colEnd.MaxDropDownItems = 8;
             this.colEnd.Name = "colEnd";
-            this.colEnd.ReadOnly = true;
+            this.colEnd.Sorted = false;
             // 
             // colBreakStart
             // 
+            this.colBreakStart.DisplayStyle = System.Windows.Forms.DataGridViewComboBoxDisplayStyle.Nothing;
+            this.colBreakStart.DisplayStyleForCurrentCellOnly = true;
             this.colBreakStart.FillWeight = 58F;
+            this.colBreakStart.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.colBreakStart.HeaderText = "Break Start";
+            this.colBreakStart.MaxDropDownItems = 8;
             this.colBreakStart.Name = "colBreakStart";
-            this.colBreakStart.ReadOnly = true;
+            this.colBreakStart.Sorted = false;
             // 
             // colBreakEnd
             // 
+            this.colBreakEnd.DisplayStyle = System.Windows.Forms.DataGridViewComboBoxDisplayStyle.Nothing;
+            this.colBreakEnd.DisplayStyleForCurrentCellOnly = true;
             this.colBreakEnd.FillWeight = 58F;
+            this.colBreakEnd.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.colBreakEnd.HeaderText = "Break End";
+            this.colBreakEnd.MaxDropDownItems = 8;
             this.colBreakEnd.Name = "colBreakEnd";
-            this.colBreakEnd.ReadOnly = true;
+            this.colBreakEnd.Sorted = false;
             // 
             // colSlot
             // 
@@ -385,8 +422,10 @@ namespace ClinicSystem.UI.Forms
         private ClinicSystem.UI.Controls.ModernButton btnCancel;
         private ClinicSystem.UI.Controls.ModernButton btnSave;
         private System.Windows.Forms.Label lblProfileTitle;
-        private System.Windows.Forms.Label lblUser;
-        private System.Windows.Forms.ComboBox cmbUser;
+        private System.Windows.Forms.Label lblFirstName;
+        private System.Windows.Forms.TextBox txtFirstName;
+        private System.Windows.Forms.Label lblLastName;
+        private System.Windows.Forms.TextBox txtLastName;
         private System.Windows.Forms.Label lblSpecialty;
         private System.Windows.Forms.TextBox txtSpecialty;
         private System.Windows.Forms.Label lblContact;
@@ -395,10 +434,10 @@ namespace ClinicSystem.UI.Forms
         private System.Windows.Forms.Label lblWeeklyTitle;
         private System.Windows.Forms.DataGridViewCheckBoxColumn colWorking;
         private System.Windows.Forms.DataGridViewTextBoxColumn colDay;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colStart;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colEnd;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colBreakStart;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colBreakEnd;
+        private System.Windows.Forms.DataGridViewComboBoxColumn colStart;
+        private System.Windows.Forms.DataGridViewComboBoxColumn colEnd;
+        private System.Windows.Forms.DataGridViewComboBoxColumn colBreakStart;
+        private System.Windows.Forms.DataGridViewComboBoxColumn colBreakEnd;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSlot;
         private System.Windows.Forms.DataGridView dgvWeekly;
         private System.Windows.Forms.Label lblBlockedTitle;
