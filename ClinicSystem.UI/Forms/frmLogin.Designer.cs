@@ -46,7 +46,7 @@ namespace ClinicSystem.UI.Forms
             this.lblFeat3.AutoSize = true;
             this.lblFeat3.Location = new System.Drawing.Point(42, 476);
             this.lblFeat3.Name = "lblFeat3";
-            this.lblFeat3.Size = new System.Drawing.Size(95, 13);
+            this.lblFeat3.Size = new System.Drawing.Size(120, 16);
             this.lblFeat3.TabIndex = 9;
             this.lblFeat3.Text = "Billing and receipts";
             // 
@@ -55,7 +55,7 @@ namespace ClinicSystem.UI.Forms
             this.lblFeat2.AutoSize = true;
             this.lblFeat2.Location = new System.Drawing.Point(42, 448);
             this.lblFeat2.Name = "lblFeat2";
-            this.lblFeat2.Size = new System.Drawing.Size(120, 13);
+            this.lblFeat2.Size = new System.Drawing.Size(149, 16);
             this.lblFeat2.TabIndex = 8;
             this.lblFeat2.Text = "Patient and visit records";
             // 
@@ -64,7 +64,7 @@ namespace ClinicSystem.UI.Forms
             this.lblFeat1.AutoSize = true;
             this.lblFeat1.Location = new System.Drawing.Point(42, 420);
             this.lblFeat1.Name = "lblFeat1";
-            this.lblFeat1.Size = new System.Drawing.Size(120, 13);
+            this.lblFeat1.Size = new System.Drawing.Size(150, 16);
             this.lblFeat1.TabIndex = 7;
             this.lblFeat1.Text = "Appointment scheduling";
             // 
@@ -73,7 +73,7 @@ namespace ClinicSystem.UI.Forms
             this.lblBrandTag2.AutoSize = true;
             this.lblBrandTag2.Location = new System.Drawing.Point(42, 188);
             this.lblBrandTag2.Name = "lblBrandTag2";
-            this.lblBrandTag2.Size = new System.Drawing.Size(120, 13);
+            this.lblBrandTag2.Size = new System.Drawing.Size(151, 16);
             this.lblBrandTag2.TabIndex = 6;
             this.lblBrandTag2.Text = "Patient Records System";
             // 
@@ -82,7 +82,7 @@ namespace ClinicSystem.UI.Forms
             this.lblBrandTag1.AutoSize = true;
             this.lblBrandTag1.Location = new System.Drawing.Point(42, 166);
             this.lblBrandTag1.Name = "lblBrandTag1";
-            this.lblBrandTag1.Size = new System.Drawing.Size(115, 13);
+            this.lblBrandTag1.Size = new System.Drawing.Size(143, 16);
             this.lblBrandTag1.TabIndex = 5;
             this.lblBrandTag1.Text = "Clinic Appointment and";
             // 
@@ -93,7 +93,7 @@ namespace ClinicSystem.UI.Forms
             this.lblBrandName.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblBrandName.Location = new System.Drawing.Point(40, 124);
             this.lblBrandName.Name = "lblBrandName";
-            this.lblBrandName.Size = new System.Drawing.Size(131, 20);
+            this.lblBrandName.Size = new System.Drawing.Size(161, 25);
             this.lblBrandName.TabIndex = 4;
             this.lblBrandName.Text = "CareFirst Clinic";
             // 
@@ -146,7 +146,7 @@ namespace ClinicSystem.UI.Forms
             this.lblWelcome.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblWelcome.Location = new System.Drawing.Point(28, 26);
             this.lblWelcome.Name = "lblWelcome";
-            this.lblWelcome.Size = new System.Drawing.Size(91, 13);
+            this.lblWelcome.Size = new System.Drawing.Size(112, 17);
             this.lblWelcome.TabIndex = 10;
             this.lblWelcome.Tag = "title";
             this.lblWelcome.Text = "Welcome back";
@@ -156,7 +156,7 @@ namespace ClinicSystem.UI.Forms
             this.lblSignIn.AutoSize = true;
             this.lblSignIn.Location = new System.Drawing.Point(30, 62);
             this.lblSignIn.Name = "lblSignIn";
-            this.lblSignIn.Size = new System.Drawing.Size(116, 13);
+            this.lblSignIn.Size = new System.Drawing.Size(140, 16);
             this.lblSignIn.TabIndex = 11;
             this.lblSignIn.Tag = "muted";
             this.lblSignIn.Text = "Sign in to your account";
@@ -164,9 +164,9 @@ namespace ClinicSystem.UI.Forms
             // lblUsername
             // 
             this.lblUsername.AutoSize = true;
-            this.lblUsername.Location = new System.Drawing.Point(28, 106);
+            this.lblUsername.Location = new System.Drawing.Point(28, 96);
             this.lblUsername.Name = "lblUsername";
-            this.lblUsername.Size = new System.Drawing.Size(55, 13);
+            this.lblUsername.Size = new System.Drawing.Size(70, 16);
             this.lblUsername.TabIndex = 12;
             this.lblUsername.Tag = "muted";
             this.lblUsername.Text = "Username";
@@ -182,9 +182,9 @@ namespace ClinicSystem.UI.Forms
             // lblPassword
             // 
             this.lblPassword.AutoSize = true;
-            this.lblPassword.Location = new System.Drawing.Point(28, 176);
+            this.lblPassword.Location = new System.Drawing.Point(28, 177);
             this.lblPassword.Name = "lblPassword";
-            this.lblPassword.Size = new System.Drawing.Size(53, 13);
+            this.lblPassword.Size = new System.Drawing.Size(67, 16);
             this.lblPassword.TabIndex = 14;
             this.lblPassword.Tag = "muted";
             this.lblPassword.Text = "Password";
@@ -192,7 +192,7 @@ namespace ClinicSystem.UI.Forms
             // txtPassword
             // 
             this.txtPassword.BackColor = System.Drawing.Color.White;
-            this.txtPassword.Location = new System.Drawing.Point(27, 205);
+            this.txtPassword.Location = new System.Drawing.Point(28, 205);
             this.txtPassword.Name = "txtPassword";
             this.txtPassword.ShowPasswordToggle = true;
             this.txtPassword.Size = new System.Drawing.Size(344, 38);
@@ -205,7 +205,7 @@ namespace ClinicSystem.UI.Forms
             this.lblRoleStatus.AutoSize = true;
             this.lblRoleStatus.Location = new System.Drawing.Point(28, 266);
             this.lblRoleStatus.Name = "lblRoleStatus";
-            this.lblRoleStatus.Size = new System.Drawing.Size(0, 13);
+            this.lblRoleStatus.Size = new System.Drawing.Size(0, 16);
             this.lblRoleStatus.TabIndex = 16;
             this.lblRoleStatus.Visible = false;
             // 
@@ -214,7 +214,7 @@ namespace ClinicSystem.UI.Forms
             this.btnLogin.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnLogin.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnLogin.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
-            this.btnLogin.Location = new System.Drawing.Point(27, 308);
+            this.btnLogin.Location = new System.Drawing.Point(27, 301);
             this.btnLogin.Name = "btnLogin";
             this.btnLogin.Size = new System.Drawing.Size(344, 44);
             this.btnLogin.TabIndex = 18;
@@ -228,7 +228,7 @@ namespace ClinicSystem.UI.Forms
             this.btnRequest.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRequest.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnRequest.Kind = ClinicSystem.UI.Controls.ButtonKind.Ghost;
-            this.btnRequest.Location = new System.Drawing.Point(27, 360);
+            this.btnRequest.Location = new System.Drawing.Point(27, 351);
             this.btnRequest.Name = "btnRequest";
             this.btnRequest.Size = new System.Drawing.Size(344, 34);
             this.btnRequest.TabIndex = 19;
