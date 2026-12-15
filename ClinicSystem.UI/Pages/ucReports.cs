@@ -15,6 +15,7 @@ namespace ClinicSystem.UI.Pages
         private readonly PrintDocument _printDocument = new PrintDocument();
 
         private bool _isLoading = true;
+        private int _printRowIndex = 0;
 
         private sealed class ProviderOption
         {
@@ -44,7 +45,8 @@ namespace ClinicSystem.UI.Pages
             dgvReport.AllowUserToAddRows = false;
             dgvReport.AllowUserToDeleteRows = false;
             dgvReport.MultiSelect = false;
-            dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvReport.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
 
             dtpFrom.Value = DateTime.Today.AddDays(-7);
             dtpTo.Value = DateTime.Today;
@@ -65,27 +67,52 @@ namespace ClinicSystem.UI.Pages
             if (cmbProvider.Items.Count > 0)
                 cmbProvider.SelectedIndex = 0;
 
-            // Connect report selection event.
             cmbReportType.SelectedIndexChanged -=
                 cmbReportType_SelectedIndexChanged;
 
             cmbReportType.SelectedIndexChanged +=
                 cmbReportType_SelectedIndexChanged;
 
-            // Connect View button.
             btnView.Click -= btnView_Click;
             btnView.Click += btnView_Click;
 
-            // Connect Print button.
             btnPrint.Click -= btnPrint_Click;
             btnPrint.Click += btnPrint_Click;
 
             _printDocument.PrintPage -= PrintDocument_PrintPage;
             _printDocument.PrintPage += PrintDocument_PrintPage;
 
+            _printDocument.BeginPrint -= PrintDocument_BeginPrint;
+            _printDocument.BeginPrint += PrintDocument_BeginPrint;
+
             _isLoading = false;
 
             ShowReport();
+        }
+
+        // ---------------------------------------------------------
+        // ERROR MESSAGES
+        // ---------------------------------------------------------
+
+        private void ShowDatabaseError(string action)
+        {
+            MessageBox.Show(
+                "Unable to " + action + " because of a database error.\n\n" +
+                "Please check your database connection and try again.",
+                "Database Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowUnexpectedError(string action)
+        {
+            MessageBox.Show(
+                "An unexpected error occurred while trying to " +
+                action + ".\n\nPlease try again. If the problem continues, " +
+                "contact your system administrator.",
+                "Reports Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
         }
 
         // ---------------------------------------------------------
@@ -128,21 +155,22 @@ namespace ClinicSystem.UI.Pages
                         {
                             cmbProvider.Items.Add(new ProviderOption
                             {
-                                ProviderId = Convert.ToInt32(reader["ProviderId"]),
+                                ProviderId =
+                                    Convert.ToInt32(reader["ProviderId"]),
+
                                 Name = reader["FullName"].ToString()
                             });
                         }
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load providers.\n\n" + ex.Message,
-                    "Reports",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                ShowDatabaseError("load the provider list");
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError("load the provider list");
             }
         }
 
@@ -177,6 +205,16 @@ namespace ClinicSystem.UI.Pages
 
         private void ShowReport()
         {
+            if (dtpFrom.Value.Date > dtpTo.Value.Date)
+            {
+                MessageBox.Show(
+                    "The start date must not be after the end date.",
+                    "Reports",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
             string type = cmbReportType.Text;
 
             dgvReport.Rows.Clear();
@@ -207,7 +245,11 @@ namespace ClinicSystem.UI.Pages
                     else
                     {
                         MessageBox.Show(
-                            "You are not authorized to view patient access logs.");
+                            "You are not authorized to view patient access logs.",
+                            "Access Denied",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                        return;
                     }
                     break;
 
@@ -285,17 +327,19 @@ namespace ClinicSystem.UI.Pages
             {
                 AddDateParameters(command);
 
-                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                command.Parameters.Add(
+                    "@ProviderId", SqlDbType.Int).Value =
                     GetSelectedProviderId();
             },
             reader =>
             {
                 AddReportRow(
-                    Convert.ToDateTime(reader["StartTime"]).ToString("MMM dd, yyyy hh:mm tt"),
+                    Convert.ToDateTime(reader["StartTime"])
+                        .ToString("MMM dd, yyyy hh:mm tt"),
                     reader["PatientName"].ToString(),
-                    reader["ProviderName"] + " / " + reader["StatusName"],
-                    reader["TypeName"].ToString()
-                );
+                    reader["ProviderName"] + " / " +
+                        reader["StatusName"],
+                    reader["TypeName"].ToString());
             });
         }
 
@@ -328,7 +372,7 @@ namespace ClinicSystem.UI.Pages
                     ON a.StatusId = s.StatusId
                 WHERE a.StartTime >= @FromDate
                   AND a.StartTime < @ToDate
-                  AND a.StatusId IN (6, 7)
+                  AND a.StatusId IN (@Cancelled, @NoShow)
                   AND (@ProviderId = 0 OR a.ProviderId = @ProviderId)
                 ORDER BY a.StartTime DESC;";
 
@@ -336,17 +380,26 @@ namespace ClinicSystem.UI.Pages
             {
                 AddDateParameters(command);
 
-                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                command.Parameters.Add(
+                    "@ProviderId", SqlDbType.Int).Value =
                     GetSelectedProviderId();
+
+                command.Parameters.Add(
+                    "@Cancelled", SqlDbType.Int).Value =
+                    (int)AppointmentStatus.Cancelled;
+
+                command.Parameters.Add(
+                    "@NoShow", SqlDbType.Int).Value =
+                    (int)AppointmentStatus.NoShow;
             },
             reader =>
             {
                 AddReportRow(
-                    Convert.ToDateTime(reader["StartTime"]).ToString("MMM dd, yyyy hh:mm tt"),
+                    Convert.ToDateTime(reader["StartTime"])
+                        .ToString("MMM dd, yyyy hh:mm tt"),
                     reader["PatientName"].ToString(),
                     reader["StatusName"].ToString(),
-                    reader["ProviderName"].ToString()
-                );
+                    reader["ProviderName"].ToString());
             });
         }
 
@@ -393,22 +446,23 @@ namespace ClinicSystem.UI.Pages
             {
                 AddDateParameters(command);
 
-                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                command.Parameters.Add(
+                    "@ProviderId", SqlDbType.Int).Value =
                     GetSelectedProviderId();
             },
             reader =>
             {
                 AddReportRow(
-                    Convert.ToDateTime(reader["VisitDate"]).ToString("MMM dd, yyyy"),
+                    Convert.ToDateTime(reader["VisitDate"])
+                        .ToString("MMM dd, yyyy"),
                     reader["PatientName"].ToString(),
                     reader["DiagnosisSummary"].ToString(),
-                    reader["VisitStatus"].ToString()
-                );
+                    reader["VisitStatus"].ToString());
             });
         }
 
         // ---------------------------------------------------------
-        // BILLING TOTALS - RECEPTIONIST AND ADMINISTRATOR
+        // BILLING TOTALS
         // ---------------------------------------------------------
 
         private void LoadBillingTotals()
@@ -441,22 +495,23 @@ namespace ClinicSystem.UI.Pages
             {
                 AddDateParameters(command);
 
-                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                command.Parameters.Add(
+                    "@ProviderId", SqlDbType.Int).Value =
                     GetSelectedProviderId();
             },
             reader =>
             {
                 AddReportRow(
-                    Convert.ToDateTime(reader["PaymentDate"]).ToString("MMM dd, yyyy"),
+                    Convert.ToDateTime(reader["PaymentDate"])
+                        .ToString("MMM dd, yyyy"),
                     reader["PatientName"].ToString(),
                     reader["Method"].ToString(),
-                    Convert.ToDecimal(reader["Amount"]).ToString("N2")
-                );
+                    Convert.ToDecimal(reader["Amount"]).ToString("N2"));
             });
         }
 
         // ---------------------------------------------------------
-        // PATIENT ACCESS LOGS - ADMINISTRATOR ONLY
+        // PATIENT ACCESS LOGS
         // ---------------------------------------------------------
 
         private void LoadAccessLogs()
@@ -489,11 +544,11 @@ namespace ClinicSystem.UI.Pages
             reader =>
             {
                 AddReportRow(
-                    Convert.ToDateTime(reader["AccessTime"]).ToString("MMM dd, yyyy hh:mm tt"),
+                    Convert.ToDateTime(reader["AccessTime"])
+                        .ToString("MMM dd, yyyy hh:mm tt"),
                     reader["UserName"].ToString(),
                     reader["Action"].ToString(),
-                    reader["PatientName"].ToString()
-                );
+                    reader["PatientName"].ToString());
             });
         }
 
@@ -503,10 +558,12 @@ namespace ClinicSystem.UI.Pages
 
         private void AddDateParameters(SqlCommand command)
         {
-            command.Parameters.Add("@FromDate", SqlDbType.DateTime2).Value =
+            command.Parameters.Add(
+                "@FromDate", SqlDbType.DateTime2).Value =
                 dtpFrom.Value.Date;
 
-            command.Parameters.Add("@ToDate", SqlDbType.DateTime2).Value =
+            command.Parameters.Add(
+                "@ToDate", SqlDbType.DateTime2).Value =
                 dtpTo.Value.Date.AddDays(1);
         }
 
@@ -529,18 +586,19 @@ namespace ClinicSystem.UI.Pages
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
                         while (reader.Read())
+                        {
                             processRow(reader);
+                        }
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to generate report.\n\n" + ex.Message,
-                    "Reports Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                ShowDatabaseError("generate the report");
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError("generate the report");
             }
         }
 
@@ -566,7 +624,7 @@ namespace ClinicSystem.UI.Pages
                     FROM dbo.Appointments
                     WHERE StartTime >= @FromDate
                       AND StartTime < @ToDate
-                      AND StatusId IN (6, 7)
+                      AND StatusId IN (@Cancelled, @NoShow)
                       AND (@ProviderId = 0 OR ProviderId = @ProviderId);";
 
                 string billingSql = @"
@@ -590,11 +648,13 @@ namespace ClinicSystem.UI.Pages
                     {
                         AddDateParameters(command);
 
-                        command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                        command.Parameters.Add(
+                            "@ProviderId", SqlDbType.Int).Value =
                             providerId;
 
                         statTotal.Value =
-                            Convert.ToInt32(command.ExecuteScalar()).ToString();
+                            Convert.ToInt32(
+                                command.ExecuteScalar()).ToString();
                     }
 
                     using (SqlCommand command =
@@ -602,11 +662,21 @@ namespace ClinicSystem.UI.Pages
                     {
                         AddDateParameters(command);
 
-                        command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                        command.Parameters.Add(
+                            "@ProviderId", SqlDbType.Int).Value =
                             providerId;
 
+                        command.Parameters.Add(
+                            "@Cancelled", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Cancelled;
+
+                        command.Parameters.Add(
+                            "@NoShow", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.NoShow;
+
                         statMissed.Value =
-                            Convert.ToInt32(command.ExecuteScalar()).ToString();
+                            Convert.ToInt32(
+                                command.ExecuteScalar()).ToString();
                     }
 
                     using (SqlCommand command =
@@ -614,28 +684,34 @@ namespace ClinicSystem.UI.Pages
                     {
                         AddDateParameters(command);
 
-                        command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                        command.Parameters.Add(
+                            "@ProviderId", SqlDbType.Int).Value =
                             providerId;
 
                         decimal total =
                             Convert.ToDecimal(command.ExecuteScalar());
 
-                        statBilling.Value = "₱" + total.ToString("N2");
+                        statBilling.Value =
+                            "₱" + total.ToString("N2");
                     }
                 }
 
-                statTotal.Caption = "Appointments in selected date range";
-                statMissed.Caption = "Cancelled and no-show appointments";
-                statBilling.Caption = "Payments received in selected date range";
+                statTotal.Caption =
+                    "Appointments in selected date range";
+
+                statMissed.Caption =
+                    "Cancelled and no-show appointments";
+
+                statBilling.Caption =
+                    "Payments received in selected date range";
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load report statistics.\n\n" + ex.Message,
-                    "Reports Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                ShowDatabaseError("load report statistics");
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError("load report statistics");
             }
         }
 
@@ -651,8 +727,7 @@ namespace ClinicSystem.UI.Pages
                     "The start date must not be after the end date.",
                     "Reports",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                    MessageBoxIcon.Warning);
 
                 return;
             }
@@ -672,8 +747,7 @@ namespace ClinicSystem.UI.Pages
                     "There is no report data to print.",
                     "Reports",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
+                    MessageBoxIcon.Information);
 
                 return;
             }
@@ -692,22 +766,29 @@ namespace ClinicSystem.UI.Pages
 
                         _printDocument.Print();
                     }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
                         MessageBox.Show(
-                            "Printing failed.\n\n" + ex.Message,
+                            "Printing failed. Please check your printer " +
+                            "connection and printer settings.",
                             "Print Error",
                             MessageBoxButtons.OK,
-                            MessageBoxIcon.Error
-                        );
+                            MessageBoxIcon.Error);
                     }
                 }
             }
         }
 
         // ---------------------------------------------------------
-        // PRINT PAGE
+        // PRINT PAGINATION
         // ---------------------------------------------------------
+
+        private void PrintDocument_BeginPrint(
+            object sender,
+            PrintEventArgs e)
+        {
+            _printRowIndex = 0;
+        }
 
         private void PrintDocument_PrintPage(
             object sender,
@@ -729,8 +810,7 @@ namespace ClinicSystem.UI.Pages
                     titleFont,
                     Brushes.Black,
                     x,
-                    y
-                );
+                    y);
 
                 y += 30;
 
@@ -739,12 +819,12 @@ namespace ClinicSystem.UI.Pages
                     rowFont,
                     Brushes.Black,
                     x,
-                    y
-                );
+                    y);
 
                 y += 25;
 
-                float columnWidth = e.MarginBounds.Width / 4f;
+                float columnWidth =
+                    e.MarginBounds.Width / 4f;
 
                 for (int i = 0; i < dgvReport.Columns.Count; i++)
                 {
@@ -753,8 +833,7 @@ namespace ClinicSystem.UI.Pages
                         headerFont,
                         Brushes.Black,
                         x + i * columnWidth,
-                        y
-                    );
+                        y);
                 }
 
                 y += 22;
@@ -764,13 +843,15 @@ namespace ClinicSystem.UI.Pages
                     x,
                     y,
                     x + e.MarginBounds.Width,
-                    y
-                );
+                    y);
 
                 y += 8;
 
-                foreach (DataGridViewRow row in dgvReport.Rows)
+                while (_printRowIndex < dgvReport.Rows.Count)
                 {
+                    DataGridViewRow row =
+                        dgvReport.Rows[_printRowIndex];
+
                     if (y + 22 > e.MarginBounds.Bottom)
                     {
                         e.HasMorePages = true;
@@ -790,16 +871,16 @@ namespace ClinicSystem.UI.Pages
                                 x + i * columnWidth,
                                 y,
                                 columnWidth - 5,
-                                40
-                            )
-                        );
+                                40));
                     }
 
                     y += 24;
+                    _printRowIndex++;
                 }
             }
 
             e.HasMorePages = false;
+            _printRowIndex = 0;
         }
     }
 }

@@ -83,7 +83,7 @@ namespace ClinicSystem.UI.Pages
             this.cardList.Location = new System.Drawing.Point(0, 0);
             this.cardList.Name = "cardList";
             this.cardList.Padding = new System.Windows.Forms.Padding(16);
-            this.cardList.Size = new System.Drawing.Size(1072, 728);
+            this.cardList.Size = new System.Drawing.Size(1072, 629);
             this.cardList.TabIndex = 0;
             // 
             // dgvInvoices
@@ -108,7 +108,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvInvoices.ReadOnly = true;
             this.dgvInvoices.RowHeadersWidth = 51;
             this.dgvInvoices.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvInvoices.Size = new System.Drawing.Size(1040, 660);
+            this.dgvInvoices.Size = new System.Drawing.Size(1040, 561);
             this.dgvInvoices.TabIndex = 3;
             // 
             // colInvoice
@@ -182,7 +182,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlGapV.Dock = System.Windows.Forms.DockStyle.Right;
             this.pnlGapV.Location = new System.Drawing.Point(1072, 0);
             this.pnlGapV.Name = "pnlGapV";
-            this.pnlGapV.Size = new System.Drawing.Size(16, 728);
+            this.pnlGapV.Size = new System.Drawing.Size(16, 629);
             this.pnlGapV.TabIndex = 1;
             // 
             // cardInvoice
@@ -209,7 +209,7 @@ namespace ClinicSystem.UI.Pages
             this.cardInvoice.Location = new System.Drawing.Point(1088, 0);
             this.cardInvoice.Name = "cardInvoice";
             this.cardInvoice.Padding = new System.Windows.Forms.Padding(16);
-            this.cardInvoice.Size = new System.Drawing.Size(340, 728);
+            this.cardInvoice.Size = new System.Drawing.Size(340, 629);
             this.cardInvoice.TabIndex = 2;
             // 
             // lblInvTitle
@@ -606,7 +606,7 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.cardInvoice);
             this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucBilling";
-            this.Size = new System.Drawing.Size(1428, 728);
+            this.Size = new System.Drawing.Size(1428, 629);
             this.cardList.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvInvoices)).EndInit();
             this.cardInvoice.ResumeLayout(false);

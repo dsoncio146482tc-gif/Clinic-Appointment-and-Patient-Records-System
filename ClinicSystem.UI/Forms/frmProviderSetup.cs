@@ -163,6 +163,21 @@ namespace ClinicSystem.UI.Forms
                 : name.Substring(space + 1).Trim();
         }
 
+        private static void SafeRollback(SqlTransaction transaction)
+        {
+            if (transaction == null)
+                return;
+
+            try
+            {
+                transaction.Rollback();
+            }
+            catch
+            {
+                // Preserve the original exception.
+            }
+        }
+
         // ---------- Weekly schedule ----------
 
         private void dgvWeekly_CurrentCellDirtyStateChanged(
@@ -326,8 +341,10 @@ namespace ClinicSystem.UI.Forms
         private bool Warn(string message, DataGridViewRow row)
         {
             MessageBox.Show(
-                message, "Working hours",
-                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                message,
+                "Working hours",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
 
             dgvWeekly.CurrentCell = row.Cells[colWorking.Index];
             return false;
@@ -337,64 +354,93 @@ namespace ClinicSystem.UI.Forms
 
         private void LoadProvider()
         {
-            using (SqlConnection connection =
-                DatabaseConnection.GetConnection())
+            try
             {
-                connection.Open();
-
-                using (SqlCommand command = new SqlCommand(@"
-                    SELECT
-                        u.FullName,
-                        u.IsActive AS UserActive,
-                        p.Specialty,
-                        p.ContactNumber,
-                        p.IsActive AS ProviderActive
-                    FROM dbo.Providers p
-                    INNER JOIN dbo.Users u ON p.UserId = u.UserId
-                    WHERE p.ProviderId = @ProviderId;", connection))
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
-                    command.Parameters.Add(
-                        "@ProviderId", SqlDbType.Int).Value = _providerId;
+                    connection.Open();
 
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    using (SqlCommand command = new SqlCommand(@"
+                        SELECT
+                            u.FullName,
+                            u.IsActive AS UserActive,
+                            p.Specialty,
+                            p.ContactNumber,
+                            p.IsActive AS ProviderActive
+                        FROM dbo.Providers p
+                        INNER JOIN dbo.Users u ON p.UserId = u.UserId
+                        WHERE p.ProviderId = @ProviderId;", connection))
                     {
-                        if (!reader.Read())
+                        command.Parameters.Add(
+                            "@ProviderId", SqlDbType.Int).Value = _providerId;
+
+                        using (SqlDataReader reader = command.ExecuteReader())
                         {
-                            MessageBox.Show(
-                                "The selected provider could not be found.",
-                                "Provider",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Warning);
+                            if (!reader.Read())
+                            {
+                                MessageBox.Show(
+                                    "The selected provider could not be found.",
+                                    "Provider",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Warning);
 
-                            DialogResult = DialogResult.Cancel;
-                            Close();
-                            return;
+                                DialogResult = DialogResult.Cancel;
+                                Close();
+                                return;
+                            }
+
+                            string first, last;
+
+                            SplitName(
+                                Convert.ToString(reader["FullName"]),
+                                out first, out last);
+
+                            txtFirstName.Text = first;
+                            txtLastName.Text = last;
+
+                            txtSpecialty.Text =
+                                Convert.ToString(reader["Specialty"]);
+
+                            txtContact.Text =
+                                reader["ContactNumber"] == DBNull.Value
+                                ? ""
+                                : Convert.ToString(reader["ContactNumber"]);
+
+                            chkActive.Checked =
+                                Convert.ToBoolean(reader["ProviderActive"]) &&
+                                Convert.ToBoolean(reader["UserActive"]);
                         }
-
-                        string first, last;
-
-                        SplitName(
-                            Convert.ToString(reader["FullName"]),
-                            out first, out last);
-
-                        txtFirstName.Text = first;
-                        txtLastName.Text = last;
-                        txtSpecialty.Text =
-                            Convert.ToString(reader["Specialty"]);
-
-                        txtContact.Text =
-                            reader["ContactNumber"] == DBNull.Value
-                            ? ""
-                            : Convert.ToString(reader["ContactNumber"]);
-
-                        chkActive.Checked =
-                            Convert.ToBoolean(reader["ProviderActive"]) &&
-                            Convert.ToBoolean(reader["UserActive"]);
                     }
-                }
 
-                LoadAvailability(connection);
-                LoadBlockedTimes(connection);
+                    LoadAvailability(connection);
+                    LoadBlockedTimes(connection);
+                }
+            }
+            catch (SqlException)
+            {
+                MessageBox.Show(
+                    "Unable to load provider information because the " +
+                    "database could not be accessed. Please check your " +
+                    "database connection and try again.",
+                    "Database Connection Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                DialogResult = DialogResult.Cancel;
+                Close();
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while loading provider " +
+                    "information.",
+                    "Provider Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                DialogResult = DialogResult.Cancel;
+                Close();
             }
         }
 
@@ -422,11 +468,8 @@ namespace ClinicSystem.UI.Forms
 
                         row.Cells[colWorking.Index].Value = true;
 
-                        TimeSpan start =
-                            (TimeSpan)reader["StartTime"];
-
-                        TimeSpan end =
-                            (TimeSpan)reader["EndTime"];
+                        TimeSpan start = (TimeSpan)reader["StartTime"];
+                        TimeSpan end = (TimeSpan)reader["EndTime"];
 
                         row.Cells[colStart.Index].Value =
                             DateTime.Today.Add(start).ToString(
@@ -539,7 +582,11 @@ namespace ClinicSystem.UI.Forms
                     out start))
                 {
                     MessageBox.Show(
-                        "Invalid blocked-time start date. Use MM/dd/yyyy hh:mm AM/PM.");
+                        "Invalid blocked-time start date. Use MM/dd/yyyy hh:mm AM/PM.",
+                        "Blocked Time",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
                     return false;
                 }
 
@@ -551,7 +598,11 @@ namespace ClinicSystem.UI.Forms
                     out end))
                 {
                     MessageBox.Show(
-                        "Invalid blocked-time end date. Use MM/dd/yyyy hh:mm AM/PM.");
+                        "Invalid blocked-time end date. Use MM/dd/yyyy hh:mm AM/PM.",
+                        "Blocked Time",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
                     return false;
                 }
 
@@ -561,14 +612,22 @@ namespace ClinicSystem.UI.Forms
                 if (end <= start)
                 {
                     MessageBox.Show(
-                        "A blocked-time end must be later than its start.");
+                        "A blocked-time end must be later than its start.",
+                        "Blocked Time",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
                     return false;
                 }
 
                 if (reason.Length > 200)
                 {
                     MessageBox.Show(
-                        "Blocked-time reason cannot exceed 200 characters.");
+                        "Blocked-time reason cannot exceed 200 characters.",
+                        "Blocked Time",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
                     return false;
                 }
 
@@ -632,7 +691,7 @@ namespace ClinicSystem.UI.Forms
                 if (!TryTime(row.Cells[colStart.Index].Value, out start) ||
                     !TryTime(row.Cells[colEnd.Index].Value, out end))
                 {
-                    throw new Exception(
+                    throw new InvalidOperationException(
                         "Invalid working hours for " +
                         Convert.ToString(row.Cells[colDay.Index].Value) + ".");
                 }
@@ -647,12 +706,20 @@ namespace ClinicSystem.UI.Forms
 
                 if (hasBreak != hasBreakEnd)
                 {
-                    throw new Exception(
+                    throw new InvalidOperationException(
                         "Both break times must be provided, or both left blank.");
                 }
 
-                int slot = Convert.ToInt32(
-                    row.Cells[colSlot.Index].Value);
+                int slot;
+
+                if (!int.TryParse(
+                    Convert.ToString(row.Cells[colSlot.Index].Value),
+                    out slot) || slot <= 0 || slot > 240)
+                {
+                    throw new InvalidOperationException(
+                        "Enter a valid slot length for " +
+                        Convert.ToString(row.Cells[colDay.Index].Value) + ".");
+                }
 
                 using (SqlCommand insert = new SqlCommand(@"
                     INSERT INTO dbo.ProviderAvailability
@@ -756,7 +823,7 @@ namespace ClinicSystem.UI.Forms
                 }
             }
 
-            throw new Exception(
+            throw new InvalidOperationException(
                 "Could not generate a unique provider username.");
         }
 
@@ -803,14 +870,22 @@ namespace ClinicSystem.UI.Forms
             if (first.Length == 0 || last.Length == 0)
             {
                 MessageBox.Show(
-                    "Please enter the provider's first and last name.");
+                    "Please enter the provider's first and last name.",
+                    "Validation",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 return;
             }
 
             if (specialty.Length == 0 || specialty.Length > 100)
             {
                 MessageBox.Show(
-                    "Please enter a specialty (maximum 100 characters).");
+                    "Please enter a specialty (maximum 100 characters).",
+                    "Validation",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 txtSpecialty.Focus();
                 return;
             }
@@ -818,7 +893,11 @@ namespace ClinicSystem.UI.Forms
             if (contact.Length > 30)
             {
                 MessageBox.Show(
-                    "Contact number cannot exceed 30 characters.");
+                    "Contact number cannot exceed 30 characters.",
+                    "Validation",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 txtContact.Focus();
                 return;
             }
@@ -828,7 +907,11 @@ namespace ClinicSystem.UI.Forms
             if (fullName.Length > 100)
             {
                 MessageBox.Show(
-                    "The provider's full name cannot exceed 100 characters.");
+                    "The provider's full name cannot exceed 100 characters.",
+                    "Validation",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -961,8 +1044,10 @@ namespace ClinicSystem.UI.Forms
                                         .Value = providerId;
 
                                     if (command.ExecuteNonQuery() == 0)
-                                        throw new Exception(
+                                    {
+                                        throw new InvalidOperationException(
                                             "The provider account could not be found.");
+                                    }
                                 }
 
                                 using (SqlCommand command = new SqlCommand(@"
@@ -1001,7 +1086,7 @@ namespace ClinicSystem.UI.Forms
                             if (!SaveBlockedTimes(
                                 connection, transaction, providerId))
                             {
-                                transaction.Rollback();
+                                SafeRollback(transaction);
                                 return;
                             }
 
@@ -1009,7 +1094,7 @@ namespace ClinicSystem.UI.Forms
                         }
                         catch
                         {
-                            transaction.Rollback();
+                            SafeRollback(transaction);
                             throw;
                         }
                     }
@@ -1040,11 +1125,22 @@ namespace ClinicSystem.UI.Forms
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Could not save provider information.\n\n" + ex.Message,
+                    "Unable to save provider information because a " +
+                    "database operation failed. Please check the database " +
+                    "connection and try again.",
                     "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while saving provider " +
+                    "information. Please review the entered details and try again.",
+                    "Provider Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }

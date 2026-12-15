@@ -9,10 +9,7 @@ using ClinicSystem.UI.Theme;
 
 namespace ClinicSystem.UI.Pages
 {
-    /// <summary>
-    /// Read-only visit history with actual clinical notes,
-    /// diagnoses, and prescriptions from the database.
-    /// </summary>
+ 
     public partial class ucVisitHistory : BasePage
     {
         private bool loading;
@@ -38,6 +35,10 @@ namespace ClinicSystem.UI.Pages
             LoadHistory();
         }
 
+        // ---------------------------------------------------------
+        // GRID CONFIGURATION
+        // ---------------------------------------------------------
+
         private void ConfigureGrid()
         {
             dgvHistory.SelectionMode =
@@ -58,43 +59,66 @@ namespace ClinicSystem.UI.Pages
         }
 
         // ---------------------------------------------------------
+        // ERROR HANDLING
+        // ---------------------------------------------------------
+
+        private void ShowDatabaseError(string message)
+        {
+            MessageBox.Show(
+                message + "\n\nPlease check the database connection and try again.",
+                "Visit History Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowApplicationError(string message)
+        {
+            MessageBox.Show(
+                message + "\n\nAn unexpected application error occurred.",
+                "Visit History Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        // ---------------------------------------------------------
         // LOAD VISIT HISTORY
         // ---------------------------------------------------------
 
         private void LoadHistory()
         {
             loading = true;
-            dgvHistory.Rows.Clear();
-
-            string query = @"
-                SELECT
-                    v.VisitId,
-                    v.VisitDate,
-                    p.FullName AS PatientName,
-                    t.TypeName AS AppointmentType,
-                    v.ChiefComplaint,
-                    v.IsComplete
-                FROM dbo.Visits v
-                INNER JOIN dbo.Appointments a
-                    ON v.AppointmentId = a.AppointmentId
-                INNER JOIN dbo.Patients p
-                    ON a.PatientId = p.PatientId
-                INNER JOIN dbo.AppointmentTypes t
-                    ON a.TypeId = t.TypeId
-                INNER JOIN dbo.Providers pr
-                    ON a.ProviderId = pr.ProviderId
-                WHERE 1 = 1";
-
-            if (UiSession.Role == UserRole.Provider)
-            {
-                query += " AND pr.UserId = @UserId";
-            }
-
-            query += @"
-                ORDER BY v.VisitDate DESC, v.VisitId DESC";
 
             try
             {
+                dgvHistory.Rows.Clear();
+
+                string query = @"
+                    SELECT
+                        v.VisitId,
+                        v.VisitDate,
+                        p.FullName AS PatientName,
+                        t.TypeName AS AppointmentType,
+                        v.ChiefComplaint,
+                        v.IsComplete
+                    FROM dbo.Visits v
+                    INNER JOIN dbo.Appointments a
+                        ON v.AppointmentId = a.AppointmentId
+                    INNER JOIN dbo.Patients p
+                        ON a.PatientId = p.PatientId
+                    INNER JOIN dbo.AppointmentTypes t
+                        ON a.TypeId = t.TypeId
+                    INNER JOIN dbo.Providers pr
+                        ON a.ProviderId = pr.ProviderId
+                    WHERE 1 = 1";
+
+                if (UiSession.Role == UserRole.Provider)
+                {
+                    query += " AND pr.UserId = @UserId";
+                }
+
+                query += @"
+                    ORDER BY v.VisitDate DESC, v.VisitId DESC";
+
                 using (SqlConnection connection =
                     DatabaseConnection.GetConnection())
                 using (SqlCommand command =
@@ -102,7 +126,8 @@ namespace ClinicSystem.UI.Pages
                 {
                     if (UiSession.Role == UserRole.Provider)
                     {
-                        command.Parameters.Add("@UserId", SqlDbType.Int).Value =
+                        command.Parameters.Add(
+                            "@UserId", SqlDbType.Int).Value =
                             UiSession.UserId;
                     }
 
@@ -137,13 +162,15 @@ namespace ClinicSystem.UI.Pages
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load visit history.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError(
+                    "Unable to load visit history.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "Unable to load visit history.");
             }
             finally
             {
@@ -172,6 +199,10 @@ namespace ClinicSystem.UI.Pages
             }
         }
 
+        // ---------------------------------------------------------
+        // GET DIAGNOSIS SUMMARY
+        // ---------------------------------------------------------
+
         private string GetDiagnosisSummary(int visitId)
         {
             StringBuilder result = new StringBuilder();
@@ -187,8 +218,8 @@ namespace ClinicSystem.UI.Pages
             using (SqlCommand command =
                 new SqlCommand(query, connection))
             {
-                command.Parameters.Add("@VisitId", SqlDbType.Int).Value =
-                    visitId;
+                command.Parameters.Add(
+                    "@VisitId", SqlDbType.Int).Value = visitId;
 
                 connection.Open();
 
@@ -199,7 +230,8 @@ namespace ClinicSystem.UI.Pages
                         if (result.Length > 0)
                             result.Append(", ");
 
-                        result.Append(reader["Description"].ToString());
+                        result.Append(
+                            reader["Description"].ToString());
                     }
                 }
             }
@@ -264,7 +296,9 @@ namespace ClinicSystem.UI.Pages
             }
         }
 
-        private string Cell(DataGridViewRow row, string columnName)
+        private string Cell(
+            DataGridViewRow row,
+            string columnName)
         {
             object value = row.Cells[columnName].Value;
 
@@ -342,16 +376,19 @@ namespace ClinicSystem.UI.Pages
                     using (SqlCommand command =
                         new SqlCommand(query, connection))
                     {
-                        command.Parameters.Add("@VisitId", SqlDbType.Int).Value =
+                        command.Parameters.Add(
+                            "@VisitId", SqlDbType.Int).Value =
                             visitId;
 
                         if (UiSession.Role == UserRole.Provider)
                         {
-                            command.Parameters.Add("@UserId", SqlDbType.Int).Value =
+                            command.Parameters.Add(
+                                "@UserId", SqlDbType.Int).Value =
                                 UiSession.UserId;
                         }
 
-                        using (SqlDataReader reader = command.ExecuteReader())
+                        using (SqlDataReader reader =
+                            command.ExecuteReader())
                         {
                             if (!reader.Read())
                             {
@@ -400,15 +437,25 @@ namespace ClinicSystem.UI.Pages
                         LoadPrescriptions(connection, visitId);
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to display visit details.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ClearDetails();
+
+                ShowDatabaseError(
+                    "Unable to display visit details.");
+            }
+            catch (Exception)
+            {
+                ClearDetails();
+
+                ShowApplicationError(
+                    "Unable to display visit details.");
             }
         }
+
+        // ---------------------------------------------------------
+        // LOAD DIAGNOSES
+        // ---------------------------------------------------------
 
         private string LoadDiagnoses(
             SqlConnection connection,
@@ -425,8 +472,8 @@ namespace ClinicSystem.UI.Pages
             using (SqlCommand command =
                 new SqlCommand(query, connection))
             {
-                command.Parameters.Add("@VisitId", SqlDbType.Int).Value =
-                    visitId;
+                command.Parameters.Add(
+                    "@VisitId", SqlDbType.Int).Value = visitId;
 
                 using (SqlDataReader reader = command.ExecuteReader())
                 {
@@ -435,8 +482,9 @@ namespace ClinicSystem.UI.Pages
                         if (result.Length > 0)
                             result.AppendLine();
 
-                        result.Append("• ");
-                        result.Append(reader["Description"].ToString());
+                        result.Append("- ");
+                        result.Append(
+                            reader["Description"].ToString());
                     }
                 }
             }
@@ -445,6 +493,10 @@ namespace ClinicSystem.UI.Pages
                 ? "No diagnoses recorded."
                 : result.ToString();
         }
+
+        // ---------------------------------------------------------
+        // LOAD PRESCRIPTIONS
+        // ---------------------------------------------------------
 
         private string LoadPrescriptions(
             SqlConnection connection,
@@ -466,8 +518,8 @@ namespace ClinicSystem.UI.Pages
             using (SqlCommand command =
                 new SqlCommand(query, connection))
             {
-                command.Parameters.Add("@VisitId", SqlDbType.Int).Value =
-                    visitId;
+                command.Parameters.Add(
+                    "@VisitId", SqlDbType.Int).Value = visitId;
 
                 using (SqlDataReader reader = command.ExecuteReader())
                 {
@@ -476,12 +528,20 @@ namespace ClinicSystem.UI.Pages
                         if (result.Length > 0)
                             result.AppendLine().AppendLine();
 
-                        result.Append(reader["MedicationName"].ToString());
+                        result.Append(
+                            reader["MedicationName"].ToString());
 
-                        AppendField(result, "Dosage", reader["Dosage"]);
-                        AppendField(result, "Frequency", reader["Frequency"]);
-                        AppendField(result, "Duration", reader["Duration"]);
-                        AppendField(result, "Instructions", reader["Instructions"]);
+                        AppendField(
+                            result, "Dosage", reader["Dosage"]);
+
+                        AppendField(
+                            result, "Frequency", reader["Frequency"]);
+
+                        AppendField(
+                            result, "Duration", reader["Duration"]);
+
+                        AppendField(
+                            result, "Instructions", reader["Instructions"]);
                     }
                 }
             }
@@ -490,6 +550,10 @@ namespace ClinicSystem.UI.Pages
                 ? "No prescriptions recorded."
                 : result.ToString();
         }
+
+        // ---------------------------------------------------------
+        // APPEND PRESCRIPTION FIELD
+        // ---------------------------------------------------------
 
         private void AppendField(
             StringBuilder result,
@@ -508,15 +572,20 @@ namespace ClinicSystem.UI.Pages
             }
         }
 
+        // ---------------------------------------------------------
+        // CLEAR VISIT DETAILS
+        // ---------------------------------------------------------
+
         private void ClearDetails()
         {
-            lblDetailMeta.Text = "Select a visit to see its record.";
+            lblDetailMeta.Text =
+                "Select a visit to see its record.";
 
-            txtDComplaint.Clear();
-            txtDObservations.Clear();
-            txtDDiagnoses.Clear();
-            txtDPlan.Clear();
-            txtDRx.Clear();
+            txtDComplaint.Text = "";
+            txtDObservations.Text = "";
+            txtDDiagnoses.Text = "";
+            txtDPlan.Text = "";
+            txtDRx.Text = "";
         }
     }
 }

@@ -198,11 +198,23 @@ namespace ClinicSystem.UI.Forms
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
+                HideResults();
+
                 MessageBox.Show(
-                    "Unable to search database.\n\n" + ex.Message,
-                    "Search Error",
+                    "Search is temporarily unavailable because of a database error. Please check your connection and try again.",
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                HideResults();
+
+                MessageBox.Show(
+                    "An unexpected error occurred while searching. Please try again.",
+                    "Application Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -516,6 +528,10 @@ namespace ClinicSystem.UI.Forms
             }
 
             List<SearchHit> hits = FindHits(query);
+
+            if (_pnlResults == null || !_pnlResults.Visible &&
+                hits.Count == 0)
+                return;
 
             if (hits.Count > 8)
                 hits = hits.GetRange(0, 8);
@@ -874,16 +890,21 @@ namespace ClinicSystem.UI.Forms
 
                     object value = command.ExecuteScalar();
 
-                    if (value != null && value != DBNull.Value &&
+                    if (value != null &&
+                        value != DBNull.Value &&
                         !string.IsNullOrWhiteSpace(value.ToString()))
                     {
                         lblClinicName.Text = value.ToString();
                     }
                 }
             }
-            catch
+            catch (SqlException)
             {
-                // Keep the default clinic name if settings cannot load.
+                // Keep the default clinic name if the database is unavailable.
+            }
+            catch (Exception)
+            {
+                // Keep the default clinic name if an unexpected error occurs.
             }
         }
 

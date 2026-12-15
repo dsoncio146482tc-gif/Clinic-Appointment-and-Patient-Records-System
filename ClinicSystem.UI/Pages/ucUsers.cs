@@ -52,6 +52,47 @@ namespace ClinicSystem.UI.Pages
             };
         }
 
+        // ---------------------------------------------------------
+        // ERROR HANDLING
+        // ---------------------------------------------------------
+
+        private void ShowDatabaseError(string message)
+        {
+            MessageBox.Show(
+                message + "\n\nPlease check the database connection and try again.",
+                "User Management Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowApplicationError(string message)
+        {
+            MessageBox.Show(
+                message + "\n\nAn unexpected application error occurred.",
+                "User Management Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void SafeRollback(SqlTransaction transaction)
+        {
+            if (transaction == null)
+                return;
+
+            try
+            {
+                transaction.Rollback();
+            }
+            catch
+            {
+                // Preserve the original exception.
+            }
+        }
+
+        // ---------------------------------------------------------
+        // LOAD USERS
+        // ---------------------------------------------------------
+
         private void LoadUsers()
         {
             try
@@ -63,7 +104,6 @@ namespace ClinicSystem.UI.Pages
                 {
                     connection.Open();
 
-                    // Check whether the Users table has a CreatedAt column.
                     bool hasCreatedAt;
 
                     using (SqlCommand checkCommand =
@@ -138,16 +178,21 @@ namespace ClinicSystem.UI.Pages
                 ApplyFilters();
                 UpdateToggleText();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Could not load users from the database.\n\n" +
-                    ex.Message,
-                    "User Management Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError(
+                    "Could not load users from the database.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "Could not load users.");
             }
         }
+
+        // ---------------------------------------------------------
+        // SEARCH AND ROLE FILTERS
+        // ---------------------------------------------------------
 
         private void ApplyFilters()
         {
@@ -190,6 +235,10 @@ namespace ClinicSystem.UI.Pages
             lblCount.Text = shown + " user(s)";
         }
 
+        // ---------------------------------------------------------
+        // UPDATE ACTIVATE / DEACTIVATE BUTTON
+        // ---------------------------------------------------------
+
         private void UpdateToggleText()
         {
             DataGridViewRow row = GridHelper.Selected(dgvUsers);
@@ -199,6 +248,10 @@ namespace ClinicSystem.UI.Pages
                     ? "Activate"
                     : "Deactivate";
         }
+
+        // ---------------------------------------------------------
+        // ADD USER
+        // ---------------------------------------------------------
 
         private void btnAddUser_Click(object sender, EventArgs e)
         {
@@ -210,6 +263,10 @@ namespace ClinicSystem.UI.Pages
                 }
             }
         }
+
+        // ---------------------------------------------------------
+        // EDIT USER
+        // ---------------------------------------------------------
 
         private void btnEditUser_Click(object sender, EventArgs e)
         {
@@ -227,8 +284,6 @@ namespace ClinicSystem.UI.Pages
 
             int userId = Convert.ToInt32(row.Tag);
 
-            // The editor will be connected to this selected user's ID
-            // when we update frmUserEditor.
             using (var form = new frmUserEditor(
                 new[]
                 {
@@ -245,6 +300,10 @@ namespace ClinicSystem.UI.Pages
                 }
             }
         }
+
+        // ---------------------------------------------------------
+        // ACTIVATE / DEACTIVATE USER
+        // ---------------------------------------------------------
 
         private void btnToggleActive_Click(object sender, EventArgs e)
         {
@@ -362,7 +421,7 @@ namespace ClinicSystem.UI.Pages
                         }
                         catch
                         {
-                            transaction.Rollback();
+                            SafeRollback(transaction);
                             throw;
                         }
                     }
@@ -378,14 +437,23 @@ namespace ClinicSystem.UI.Pages
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
-            catch (Exception ex)
+            catch (SqlException)
+            {
+                ShowDatabaseError(
+                    "Could not update the user's status.");
+            }
+            catch (InvalidOperationException ex)
             {
                 MessageBox.Show(
-                    "Could not update the user's status.\n\n" +
                     ex.Message,
-                    "User Management Error",
+                    "User Management",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                    MessageBoxIcon.Warning);
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "Could not update the user's status.");
             }
         }
     }

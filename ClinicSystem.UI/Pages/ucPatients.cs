@@ -37,10 +37,10 @@ namespace ClinicSystem.UI.Pages
         {
             try
             {
-                dgvPatients.Rows.Clear();
+                DataTable patientsTable = new DataTable();
 
                 using (SqlConnection connection =
-                       DatabaseConnection.GetConnection())
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
@@ -59,57 +59,68 @@ namespace ClinicSystem.UI.Pages
                         ORDER BY PatientId DESC;";
 
                     using (SqlCommand command =
-                           new SqlCommand(query, connection))
+                        new SqlCommand(query, connection))
+                    using (SqlDataAdapter adapter =
+                        new SqlDataAdapter(command))
                     {
-                        using (SqlDataReader reader = command.ExecuteReader())
-                        {
-                            while (reader.Read())
-                            {
-                                int index = dgvPatients.Rows.Add();
-
-                                DataGridViewRow row =
-                                    dgvPatients.Rows[index];
-
-                                // Keep the database ID with the row.
-                                row.Tag = Convert.ToInt32(reader["PatientId"]);
-
-                                row.Cells["colPatientNo"].Value =
-                                    Convert.ToString(reader["PatientNumber"]);
-
-                                row.Cells["colFullName"].Value =
-                                    Convert.ToString(reader["FullName"]);
-
-                                row.Cells["colBirthDate"].Value =
-                                    Convert.ToDateTime(reader["DateOfBirth"])
-                                    .ToString("MM/dd/yyyy");
-
-                                row.Cells["colContact"].Value =
-                                    Convert.ToString(reader["ContactNumber"]);
-
-                                row.Cells["colEmergency"].Value =
-                                    Convert.ToString(reader["EmergencyContactName"])
-                                    + ", " +
-                                    Convert.ToString(reader["EmergencyContactNumber"]);
-
-                                row.Cells["colConsent"].Value =
-                                    Convert.ToBoolean(reader["ConsentGiven"])
-                                    ? "Yes" : "No";
-
-                                row.Cells["colStatus"].Value =
-                                    Convert.ToBoolean(reader["IsActive"])
-                                    ? "Active" : "Inactive";
-                            }
-                        }
+                        adapter.Fill(patientsTable);
                     }
+                }
+
+                dgvPatients.Rows.Clear();
+
+                foreach (DataRow patient in patientsTable.Rows)
+                {
+                    int index = dgvPatients.Rows.Add();
+
+                    DataGridViewRow row = dgvPatients.Rows[index];
+
+                    row.Tag = Convert.ToInt32(patient["PatientId"]);
+
+                    row.Cells["colPatientNo"].Value =
+                        Convert.ToString(patient["PatientNumber"]);
+
+                    row.Cells["colFullName"].Value =
+                        Convert.ToString(patient["FullName"]);
+
+                    row.Cells["colBirthDate"].Value =
+                        Convert.ToDateTime(patient["DateOfBirth"])
+                        .ToString("MM/dd/yyyy");
+
+                    row.Cells["colContact"].Value =
+                        Convert.ToString(patient["ContactNumber"]);
+
+                    row.Cells["colEmergency"].Value =
+                        Convert.ToString(patient["EmergencyContactName"])
+                        + ", " +
+                        Convert.ToString(patient["EmergencyContactNumber"]);
+
+                    row.Cells["colConsent"].Value =
+                        Convert.ToBoolean(patient["ConsentGiven"])
+                        ? "Yes" : "No";
+
+                    row.Cells["colStatus"].Value =
+                        Convert.ToBoolean(patient["IsActive"])
+                        ? "Active" : "Inactive";
                 }
 
                 ApplyFilters();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Unable to load patient records.\n\n" + ex.Message,
+                    "Unable to load patient records because of a database error.\n\n" +
+                    "Please check your database connection and try again.",
                     "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while loading patient records.\n\n" +
+                    "Please try again. If the problem continues, contact your system administrator.",
+                    "Patient Records Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -135,7 +146,6 @@ namespace ClinicSystem.UI.Pages
                 form.ShowDialog(FindForm());
             }
 
-            // Refresh the table after registration.
             LoadPatients();
         }
 
@@ -204,7 +214,7 @@ namespace ClinicSystem.UI.Pages
                 int patientId = Convert.ToInt32(row.Tag);
 
                 using (SqlConnection connection =
-                       DatabaseConnection.GetConnection())
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
@@ -214,12 +224,25 @@ namespace ClinicSystem.UI.Pages
                         WHERE PatientId = @PatientId;";
 
                     using (SqlCommand command =
-                           new SqlCommand(query, connection))
+                        new SqlCommand(query, connection))
                     {
-                        command.Parameters.Add("@PatientId",
-                            SqlDbType.Int).Value = patientId;
+                        command.Parameters.Add(
+                            "@PatientId", SqlDbType.Int).Value = patientId;
 
-                        command.ExecuteNonQuery();
+                        int affectedRows = command.ExecuteNonQuery();
+
+                        if (affectedRows == 0)
+                        {
+                            MessageBox.Show(
+                                "The patient record could not be found. " +
+                                "Please refresh the patient list.",
+                                "Update Unsuccessful",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning);
+
+                            LoadPatients();
+                            return;
+                        }
                     }
                 }
 
@@ -231,11 +254,21 @@ namespace ClinicSystem.UI.Pages
 
                 LoadPatients();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Unable to update patient status.\n\n" + ex.Message,
+                    "Unable to update the patient's status because of a database error.\n\n" +
+                    "Please check your database connection and try again.",
                     "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while updating the patient status.\n\n" +
+                    "Please try again.",
+                    "Patient Update Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }

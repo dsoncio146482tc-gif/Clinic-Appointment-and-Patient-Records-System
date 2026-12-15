@@ -58,7 +58,7 @@ namespace ClinicSystem.UI.Pages
             this.cardList.Location = new System.Drawing.Point(0, 0);
             this.cardList.Name = "cardList";
             this.cardList.Padding = new System.Windows.Forms.Padding(16);
-            this.cardList.Size = new System.Drawing.Size(1052, 728);
+            this.cardList.Size = new System.Drawing.Size(1052, 629);
             this.cardList.TabIndex = 0;
             // 
             // dgvHistory
@@ -81,7 +81,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvHistory.ReadOnly = true;
             this.dgvHistory.RowHeadersWidth = 51;
             this.dgvHistory.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvHistory.Size = new System.Drawing.Size(1020, 612);
+            this.dgvHistory.Size = new System.Drawing.Size(1020, 513);
             this.dgvHistory.TabIndex = 3;
             // 
             // colDate
@@ -157,7 +157,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlGapV.Dock = System.Windows.Forms.DockStyle.Right;
             this.pnlGapV.Location = new System.Drawing.Point(1052, 0);
             this.pnlGapV.Name = "pnlGapV";
-            this.pnlGapV.Size = new System.Drawing.Size(16, 728);
+            this.pnlGapV.Size = new System.Drawing.Size(16, 629);
             this.pnlGapV.TabIndex = 1;
             // 
             // cardDetail
@@ -180,7 +180,7 @@ namespace ClinicSystem.UI.Pages
             this.cardDetail.Location = new System.Drawing.Point(1068, 0);
             this.cardDetail.Name = "cardDetail";
             this.cardDetail.Padding = new System.Windows.Forms.Padding(16);
-            this.cardDetail.Size = new System.Drawing.Size(360, 728);
+            this.cardDetail.Size = new System.Drawing.Size(360, 629);
             this.cardDetail.TabIndex = 2;
             // 
             // lblDetailTitle
@@ -320,7 +320,7 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.cardDetail);
             this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucVisitHistory";
-            this.Size = new System.Drawing.Size(1428, 728);
+            this.Size = new System.Drawing.Size(1428, 629);
             this.cardList.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvHistory)).EndInit();
             this.cardDetail.ResumeLayout(false);

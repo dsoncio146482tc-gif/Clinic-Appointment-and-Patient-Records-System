@@ -50,18 +50,21 @@ namespace ClinicSystem.UI.Pages
 
         private void ConfigureGrids()
         {
-            dgvInvoices.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvInvoices.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
             dgvInvoices.MultiSelect = false;
             dgvInvoices.ReadOnly = true;
             dgvInvoices.AllowUserToAddRows = false;
             dgvInvoices.AutoGenerateColumns = false;
 
-            dgvCharges.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvCharges.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
             dgvCharges.MultiSelect = false;
             dgvCharges.ReadOnly = true;
             dgvCharges.AllowUserToAddRows = false;
 
-            dgvPayments.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvPayments.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
             dgvPayments.MultiSelect = false;
             dgvPayments.ReadOnly = true;
             dgvPayments.AllowUserToAddRows = false;
@@ -77,10 +80,50 @@ namespace ClinicSystem.UI.Pages
                 });
             }
 
-            if (cmbMethod.SelectedIndex < 0 && cmbMethod.Items.Count > 0)
+            if (cmbMethod.SelectedIndex < 0 &&
+                cmbMethod.Items.Count > 0)
+            {
                 cmbMethod.SelectedIndex = 0;
+            }
 
             txtChargeDesc.MaxLength = 200;
+        }
+
+        // ---------------------------------------------------------
+        // ERROR HANDLING
+        // ---------------------------------------------------------
+
+        private void ShowDatabaseError(string message)
+        {
+            MessageBox.Show(
+                message,
+                "Database Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowApplicationError(string message)
+        {
+            MessageBox.Show(
+                message,
+                "Application Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private static void SafeRollback(SqlTransaction transaction)
+        {
+            if (transaction == null)
+                return;
+
+            try
+            {
+                transaction.Rollback();
+            }
+            catch
+            {
+                // Preserve the original transaction error.
+            }
         }
 
         // ---------------------------------------------------------
@@ -91,10 +134,7 @@ namespace ClinicSystem.UI.Pages
         {
             int previousInvoiceId = selectedInvoiceId;
 
-            dgvInvoices.Rows.Clear();
-            selectedInvoiceId = 0;
-
-            string sql = @"
+            const string sql = @"
                 SELECT
                     i.InvoiceId,
                     i.InvoiceNumber,
@@ -123,38 +163,54 @@ namespace ClinicSystem.UI.Pages
 
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
-                using (SqlCommand command = new SqlCommand(sql, connection))
+                DataTable invoiceData = new DataTable();
+
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
+                using (SqlCommand command =
+                    new SqlCommand(sql, connection))
+                using (SqlDataAdapter adapter =
+                    new SqlDataAdapter(command))
                 {
                     connection.Open();
+                    adapter.Fill(invoiceData);
+                }
 
-                    using (SqlDataReader reader = command.ExecuteReader())
+                // Update the grid only after a successful database load.
+                dgvInvoices.Rows.Clear();
+                selectedInvoiceId = 0;
+
+                foreach (DataRow record in invoiceData.Rows)
+                {
+                    int invoiceId =
+                        Convert.ToInt32(record["InvoiceId"]);
+
+                    decimal total =
+                        Convert.ToDecimal(record["TotalAmount"]);
+
+                    decimal paid =
+                        Convert.ToDecimal(record["PaidAmount"]);
+
+                    decimal balance = total - paid;
+
+                    string status =
+                        GetInvoiceStatus(total, paid);
+
+                    int rowIndex = dgvInvoices.Rows.Add(
+                        Convert.ToString(record["InvoiceNumber"]),
+                        Convert.ToString(record["FullName"]),
+                        Convert.ToDateTime(record["InvoiceDate"])
+                            .ToString("MMM dd, yyyy"),
+                        total.ToString("N2"),
+                        paid.ToString("N2"),
+                        balance.ToString("N2"),
+                        status);
+
+                    dgvInvoices.Rows[rowIndex].Tag = invoiceId;
+
+                    if (invoiceId == previousInvoiceId)
                     {
-                        while (reader.Read())
-                        {
-                            int invoiceId = Convert.ToInt32(reader["InvoiceId"]);
-
-                            decimal total = Convert.ToDecimal(reader["TotalAmount"]);
-                            decimal paid = Convert.ToDecimal(reader["PaidAmount"]);
-                            decimal balance = total - paid;
-
-                            string status = GetInvoiceStatus(total, paid);
-
-                            int rowIndex = dgvInvoices.Rows.Add(
-                                reader["InvoiceNumber"].ToString(),
-                                reader["FullName"].ToString(),
-                                Convert.ToDateTime(reader["InvoiceDate"]).ToString("MMM dd, yyyy"),
-                                total.ToString("N2"),
-                                paid.ToString("N2"),
-                                balance.ToString("N2"),
-                                status
-                            );
-
-                            dgvInvoices.Rows[rowIndex].Tag = invoiceId;
-
-                            if (invoiceId == previousInvoiceId)
-                                dgvInvoices.Rows[rowIndex].Selected = true;
-                        }
+                        dgvInvoices.Rows[rowIndex].Selected = true;
                     }
                 }
 
@@ -170,14 +226,15 @@ namespace ClinicSystem.UI.Pages
                     ClearInvoiceDetails();
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load invoices.\n\n" + ex.Message,
-                    "Billing Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                ShowDatabaseError(
+                    "Unable to load invoices because the database could not be accessed.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "An unexpected error occurred while loading invoices.");
             }
         }
 
@@ -199,7 +256,9 @@ namespace ClinicSystem.UI.Pages
         // SELECTED INVOICE
         // ---------------------------------------------------------
 
-        private void dgvInvoices_SelectionChanged(object sender, EventArgs e)
+        private void dgvInvoices_SelectionChanged(
+            object sender,
+            EventArgs e)
         {
             LoadSelectedInvoice();
         }
@@ -219,16 +278,24 @@ namespace ClinicSystem.UI.Pages
 
             selectedInvoiceId = Convert.ToInt32(row.Tag);
 
-            lblInvTitle.Text = "Invoice " + row.Cells["colInvoice"].Value;
+            lblInvTitle.Text =
+                "Invoice " + row.Cells["colInvoice"].Value;
 
             lblInvMeta.Text =
                 row.Cells["colPatient"].Value + "  |  " +
                 row.Cells["colDate"].Value;
 
-            lblTotalVal.Text = row.Cells["colTotal"].Value.ToString();
-            lblPaidVal.Text = row.Cells["colPaid"].Value.ToString();
-            lblBalanceVal.Text = row.Cells["colBalance"].Value.ToString();
-            lblStatusVal.Text = row.Cells["colStatus"].Value.ToString();
+            lblTotalVal.Text =
+                Convert.ToString(row.Cells["colTotal"].Value);
+
+            lblPaidVal.Text =
+                Convert.ToString(row.Cells["colPaid"].Value);
+
+            lblBalanceVal.Text =
+                Convert.ToString(row.Cells["colBalance"].Value);
+
+            lblStatusVal.Text =
+                Convert.ToString(row.Cells["colStatus"].Value);
 
             LoadInvoiceCharges();
             LoadInvoicePayments();
@@ -255,12 +322,10 @@ namespace ClinicSystem.UI.Pages
 
         private void LoadInvoiceCharges()
         {
-            dgvCharges.Rows.Clear();
-
             if (selectedInvoiceId <= 0)
                 return;
 
-            string sql = @"
+            const string sql = @"
                 SELECT ItemId, Description, Amount
                 FROM dbo.InvoiceItems
                 WHERE InvoiceId = @InvoiceId
@@ -268,45 +333,63 @@ namespace ClinicSystem.UI.Pages
 
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
-                using (SqlCommand command = new SqlCommand(sql, connection))
+                DataTable chargeData = new DataTable();
+
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
+                using (SqlCommand command =
+                    new SqlCommand(sql, connection))
                 {
-                    command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
-                        selectedInvoiceId;
+                    command.Parameters.Add(
+                        "@InvoiceId",
+                        SqlDbType.Int).Value = selectedInvoiceId;
 
                     connection.Open();
 
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    using (SqlDataAdapter adapter =
+                        new SqlDataAdapter(command))
                     {
-                        while (reader.Read())
-                        {
-                            int index = dgvCharges.Rows.Add(
-                                reader["Description"].ToString(),
-                                Convert.ToDecimal(reader["Amount"]).ToString("N2")
-                            );
-
-                            dgvCharges.Rows[index].Tag =
-                                Convert.ToInt32(reader["ItemId"]);
-                        }
+                        adapter.Fill(chargeData);
                     }
                 }
+
+                dgvCharges.Rows.Clear();
+
+                foreach (DataRow record in chargeData.Rows)
+                {
+                    int index = dgvCharges.Rows.Add(
+                        Convert.ToString(record["Description"]),
+                        Convert.ToDecimal(record["Amount"]).ToString("N2"));
+
+                    dgvCharges.Rows[index].Tag =
+                        Convert.ToInt32(record["ItemId"]);
+                }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load invoice charges.\n\n" + ex.Message,
-                    "Billing Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                ShowDatabaseError(
+                    "Unable to load invoice charges because the database could not be accessed.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "An unexpected error occurred while loading invoice charges.");
             }
         }
+
+        // ---------------------------------------------------------
+        // ADD CHARGE
+        // ---------------------------------------------------------
 
         private void btnAddCharge_Click(object sender, EventArgs e)
         {
             if (selectedInvoiceId <= 0)
             {
-                MessageBox.Show("Please select an invoice first.");
+                MessageBox.Show(
+                    "Please select an invoice first.",
+                    "Billing",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
                 return;
             }
 
@@ -314,14 +397,23 @@ namespace ClinicSystem.UI.Pages
 
             if (string.IsNullOrWhiteSpace(description))
             {
-                MessageBox.Show("Enter a charge description.");
+                MessageBox.Show(
+                    "Enter a charge description.",
+                    "Missing Description",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 txtChargeDesc.Focus();
                 return;
             }
 
             if (description.Length > 200)
             {
-                MessageBox.Show("The description cannot exceed 200 characters.");
+                MessageBox.Show(
+                    "The description cannot exceed 200 characters.",
+                    "Invalid Description",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
@@ -333,12 +425,17 @@ namespace ClinicSystem.UI.Pages
                 CultureInfo.CurrentCulture,
                 out amount) || amount <= 0)
             {
-                MessageBox.Show("Enter a valid amount greater than zero.");
+                MessageBox.Show(
+                    "Enter a valid amount greater than zero.",
+                    "Invalid Amount",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 txtChargeAmount.Focus();
                 return;
             }
 
-            string sql = @"
+            const string sql = @"
                 INSERT INTO dbo.InvoiceItems
                     (InvoiceId, Description, Amount)
                 VALUES
@@ -346,17 +443,24 @@ namespace ClinicSystem.UI.Pages
 
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
-                using (SqlCommand command = new SqlCommand(sql, connection))
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
+                using (SqlCommand command =
+                    new SqlCommand(sql, connection))
                 {
-                    command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
-                        selectedInvoiceId;
+                    command.Parameters.Add(
+                        "@InvoiceId",
+                        SqlDbType.Int).Value = selectedInvoiceId;
 
-                    command.Parameters.Add("@Description", SqlDbType.NVarChar, 200).Value =
-                        description;
+                    command.Parameters.Add(
+                        "@Description",
+                        SqlDbType.NVarChar,
+                        200).Value = description;
 
                     SqlParameter amountParameter =
-                        command.Parameters.Add("@Amount", SqlDbType.Decimal);
+                        command.Parameters.Add(
+                            "@Amount",
+                            SqlDbType.Decimal);
 
                     amountParameter.Precision = 10;
                     amountParameter.Scale = 2;
@@ -371,14 +475,15 @@ namespace ClinicSystem.UI.Pages
 
                 LoadInvoices();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to add charge.\n\n" + ex.Message,
-                    "Billing Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                ShowDatabaseError(
+                    "Unable to add the charge. Please check the database and try again.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "An unexpected error occurred while adding the charge.");
             }
         }
 
@@ -388,12 +493,10 @@ namespace ClinicSystem.UI.Pages
 
         private void LoadInvoicePayments()
         {
-            dgvPayments.Rows.Clear();
-
             if (selectedInvoiceId <= 0)
                 return;
 
-            string sql = @"
+            const string sql = @"
                 SELECT
                     p.PaymentId,
                     p.PaymentDate,
@@ -408,57 +511,76 @@ namespace ClinicSystem.UI.Pages
 
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
-                using (SqlCommand command = new SqlCommand(sql, connection))
+                DataTable paymentData = new DataTable();
+
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
+                using (SqlCommand command =
+                    new SqlCommand(sql, connection))
                 {
-                    command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
-                        selectedInvoiceId;
+                    command.Parameters.Add(
+                        "@InvoiceId",
+                        SqlDbType.Int).Value = selectedInvoiceId;
 
                     connection.Open();
 
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    using (SqlDataAdapter adapter =
+                        new SqlDataAdapter(command))
                     {
-                        while (reader.Read())
-                        {
-                            int index = dgvPayments.Rows.Add(
-                                Convert.ToDateTime(reader["PaymentDate"]).ToString("MMM dd, yyyy"),
-                                Convert.ToDecimal(reader["Amount"]).ToString("N2"),
-                                reader["Method"].ToString(),
-                                reader["FullName"].ToString()
-                            );
-
-                            dgvPayments.Rows[index].Tag =
-                                Convert.ToInt32(reader["PaymentId"]);
-                        }
+                        adapter.Fill(paymentData);
                     }
                 }
+
+                dgvPayments.Rows.Clear();
+
+                foreach (DataRow record in paymentData.Rows)
+                {
+                    int index = dgvPayments.Rows.Add(
+                        Convert.ToDateTime(record["PaymentDate"])
+                            .ToString("MMM dd, yyyy"),
+                        Convert.ToDecimal(record["Amount"]).ToString("N2"),
+                        Convert.ToString(record["Method"]),
+                        Convert.ToString(record["FullName"]));
+
+                    dgvPayments.Rows[index].Tag =
+                        Convert.ToInt32(record["PaymentId"]);
+                }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load payments.\n\n" + ex.Message,
-                    "Billing Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                ShowDatabaseError(
+                    "Unable to load payment records because the database could not be accessed.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "An unexpected error occurred while loading payment records.");
             }
         }
 
         // ---------------------------------------------------------
-        // RECORD PAYMENT - FIXED
+        // RECORD PAYMENT
         // ---------------------------------------------------------
 
         private void btnRecordPayment_Click(object sender, EventArgs e)
         {
             if (selectedInvoiceId <= 0)
             {
-                MessageBox.Show("Please select an invoice first.");
+                MessageBox.Show(
+                    "Please select an invoice first.",
+                    "Payment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
                 return;
             }
 
             if (UiSession.UserId <= 0)
             {
-                MessageBox.Show("No logged-in user was found.");
+                MessageBox.Show(
+                    "No logged-in user was found. Please log in again.",
+                    "Payment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
@@ -474,8 +596,7 @@ namespace ClinicSystem.UI.Pages
                     "Enter a valid payment amount greater than zero.",
                     "Invalid Amount",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                    MessageBoxIcon.Warning);
 
                 txtPayAmount.Focus();
                 return;
@@ -483,7 +604,11 @@ namespace ClinicSystem.UI.Pages
 
             if (cmbMethod.SelectedItem == null)
             {
-                MessageBox.Show("Select a payment method.");
+                MessageBox.Show(
+                    "Select a payment method.",
+                    "Payment Method",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
@@ -494,26 +619,33 @@ namespace ClinicSystem.UI.Pages
                 method != "E-wallet" &&
                 method != "Bank transfer")
             {
-                MessageBox.Show("Invalid payment method.");
+                MessageBox.Show(
+                    "Invalid payment method.",
+                    "Payment Method",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
             int invoiceId = selectedInvoiceId;
+            int receivedByUserId = UiSession.UserId;
+
             string receiptNumber = "";
 
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
                     using (SqlTransaction transaction =
-                        connection.BeginTransaction(IsolationLevel.Serializable))
+                        connection.BeginTransaction(
+                            IsolationLevel.Serializable))
                     {
                         try
                         {
-                            // Calculate the remaining invoice balance.
-                            string balanceSql = @"
+                            const string balanceSql = @"
                                 SELECT
                                     ISNULL((
                                         SELECT SUM(Amount)
@@ -530,12 +662,17 @@ namespace ClinicSystem.UI.Pages
                             decimal balance;
 
                             using (SqlCommand command =
-                                new SqlCommand(balanceSql, connection, transaction))
+                                new SqlCommand(
+                                    balanceSql,
+                                    connection,
+                                    transaction))
                             {
-                                command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
-                                    invoiceId;
+                                command.Parameters.Add(
+                                    "@InvoiceId",
+                                    SqlDbType.Int).Value = invoiceId;
 
-                                balance = Convert.ToDecimal(command.ExecuteScalar());
+                                balance = Convert.ToDecimal(
+                                    command.ExecuteScalar());
                             }
 
                             if (balance <= 0)
@@ -546,8 +683,7 @@ namespace ClinicSystem.UI.Pages
                                     "This invoice has already been fully paid or has no charges.",
                                     "Payment",
                                     MessageBoxButtons.OK,
-                                    MessageBoxIcon.Information
-                                );
+                                    MessageBoxIcon.Information);
 
                                 LoadInvoices();
                                 return;
@@ -562,17 +698,15 @@ namespace ClinicSystem.UI.Pages
                                     balance.ToString("N2") + ".",
                                     "Invalid Payment",
                                     MessageBoxButtons.OK,
-                                    MessageBoxIcon.Warning
-                                );
+                                    MessageBoxIcon.Warning);
 
                                 return;
                             }
 
-                            // IMPORTANT:
                             // ReceiptNumber is a computed column.
                             // Do not include it in the INSERT statement.
 
-                            string insertSql = @"
+                            const string insertSql = @"
                                 INSERT INTO dbo.Payments
                                 (
                                     InvoiceId,
@@ -595,46 +729,64 @@ namespace ClinicSystem.UI.Pages
                             int paymentId;
 
                             using (SqlCommand command =
-                                new SqlCommand(insertSql, connection, transaction))
+                                new SqlCommand(
+                                    insertSql,
+                                    connection,
+                                    transaction))
                             {
-                                command.Parameters.Add("@InvoiceId", SqlDbType.Int).Value =
-                                    invoiceId;
+                                command.Parameters.Add(
+                                    "@InvoiceId",
+                                    SqlDbType.Int).Value = invoiceId;
 
                                 SqlParameter amountParameter =
-                                    command.Parameters.Add("@Amount", SqlDbType.Decimal);
+                                    command.Parameters.Add(
+                                        "@Amount",
+                                        SqlDbType.Decimal);
 
                                 amountParameter.Precision = 10;
                                 amountParameter.Scale = 2;
                                 amountParameter.Value = amount;
 
-                                command.Parameters.Add("@PaymentDate", SqlDbType.Date).Value =
+                                command.Parameters.Add(
+                                    "@PaymentDate",
+                                    SqlDbType.Date).Value =
                                     dtpPayDate.Value.Date;
 
-                                command.Parameters.Add("@Method", SqlDbType.NVarChar, 40).Value =
-                                    method;
+                                command.Parameters.Add(
+                                    "@Method",
+                                    SqlDbType.NVarChar,
+                                    40).Value = method;
 
-                                command.Parameters.Add("@ReceivedByUserId", SqlDbType.Int).Value =
-                                    UiSession.UserId;
+                                command.Parameters.Add(
+                                    "@ReceivedByUserId",
+                                    SqlDbType.Int).Value =
+                                    receivedByUserId;
 
-                                paymentId = Convert.ToInt32(command.ExecuteScalar());
+                                paymentId = Convert.ToInt32(
+                                    command.ExecuteScalar());
                             }
 
-                            // Retrieve the automatically generated receipt number.
-                            string receiptSql = @"
+                            const string receiptSql = @"
                                 SELECT ReceiptNumber
                                 FROM dbo.Payments
                                 WHERE PaymentId = @PaymentId;";
 
                             using (SqlCommand command =
-                                new SqlCommand(receiptSql, connection, transaction))
+                                new SqlCommand(
+                                    receiptSql,
+                                    connection,
+                                    transaction))
                             {
-                                command.Parameters.Add("@PaymentId", SqlDbType.Int).Value =
-                                    paymentId;
+                                command.Parameters.Add(
+                                    "@PaymentId",
+                                    SqlDbType.Int).Value = paymentId;
 
-                                object result = command.ExecuteScalar();
+                                object result =
+                                    command.ExecuteScalar();
 
                                 receiptNumber =
-                                    result == null || result == DBNull.Value
+                                    result == null ||
+                                    result == DBNull.Value
                                     ? ""
                                     : result.ToString();
                             }
@@ -643,7 +795,7 @@ namespace ClinicSystem.UI.Pages
                         }
                         catch
                         {
-                            transaction.Rollback();
+                            SafeRollback(transaction);
                             throw;
                         }
                     }
@@ -659,17 +811,18 @@ namespace ClinicSystem.UI.Pages
                     "\nAmount: " + amount.ToString("N2"),
                     "Payment Saved",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
+                    MessageBoxIcon.Information);
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to record payment.\n\n" + ex.Message,
-                    "Payment Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                ShowDatabaseError(
+                    "Unable to record the payment because of a database error. " +
+                    "Please check the invoice and database connection.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "An unexpected error occurred while recording the payment.");
             }
         }
 
@@ -682,32 +835,37 @@ namespace ClinicSystem.UI.Pages
             if (selectedInvoiceId <= 0 ||
                 dgvInvoices.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select an invoice first.");
+                MessageBox.Show(
+                    "Please select an invoice first.",
+                    "Receipt",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
                 return;
             }
 
-            DataGridViewRow row = dgvInvoices.SelectedRows[0];
+            DataGridViewRow row =
+                dgvInvoices.SelectedRows[0];
 
-            string invoiceNo = Convert.ToString(
-                row.Cells["colInvoice"].Value);
+            string invoiceNo =
+                Convert.ToString(row.Cells["colInvoice"].Value);
 
-            string patient = Convert.ToString(
-                row.Cells["colPatient"].Value);
+            string patient =
+                Convert.ToString(row.Cells["colPatient"].Value);
 
-            string date = Convert.ToString(
-                row.Cells["colDate"].Value);
+            string date =
+                Convert.ToString(row.Cells["colDate"].Value);
 
-            string total = Convert.ToString(
-                row.Cells["colTotal"].Value);
+            string total =
+                Convert.ToString(row.Cells["colTotal"].Value);
 
-            string paid = Convert.ToString(
-                row.Cells["colPaid"].Value);
+            string paid =
+                Convert.ToString(row.Cells["colPaid"].Value);
 
-            string balance = Convert.ToString(
-                row.Cells["colBalance"].Value);
+            string balance =
+                Convert.ToString(row.Cells["colBalance"].Value);
 
-            string status = Convert.ToString(
-                row.Cells["colStatus"].Value);
+            string status =
+                Convert.ToString(row.Cells["colStatus"].Value);
 
             using (frmReceipt receipt = new frmReceipt(
                 invoiceNo,

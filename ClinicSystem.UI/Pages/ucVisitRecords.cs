@@ -28,12 +28,11 @@ namespace ClinicSystem.UI.Pages
             ThemeHelper.ApplyTo(this);
 
             PageTitle = "Visit Records";
-            PageBreadcrumb = "Home  /  Visit Records";
+            PageBreadcrumb = "Home / Visit Records";
 
             ConfigureGrids();
 
             dgvVisits.SelectionChanged += dgvVisits_SelectionChanged;
-
             Load += ucVisitRecords_Load;
         }
 
@@ -43,20 +42,68 @@ namespace ClinicSystem.UI.Pages
             LoadVisits();
         }
 
+        // ---------------------------------------------------------
+        // GRID CONFIGURATION
+        // ---------------------------------------------------------
+
         private void ConfigureGrids()
         {
-            dgvVisits.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvVisits.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
+
             dgvVisits.MultiSelect = false;
             dgvVisits.ReadOnly = true;
             dgvVisits.AllowUserToAddRows = false;
+            dgvVisits.AllowUserToDeleteRows = false;
 
-            dgvDiagnoses.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvDiagnoses.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
+
             dgvDiagnoses.MultiSelect = false;
             dgvDiagnoses.AllowUserToAddRows = false;
 
-            dgvRx.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvRx.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
+
             dgvRx.MultiSelect = false;
             dgvRx.AllowUserToAddRows = false;
+        }
+
+        // ---------------------------------------------------------
+        // ERROR HANDLING
+        // ---------------------------------------------------------
+
+        private void ShowDatabaseError(string action)
+        {
+            MessageBox.Show(
+                action +
+                "\n\nPlease check the database connection and try again.",
+                "Database Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowApplicationError(string action)
+        {
+            MessageBox.Show(
+                action +
+                "\n\nAn unexpected application error occurred.",
+                "Application Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void SafeRollback(SqlTransaction transaction)
+        {
+            try
+            {
+                if (transaction != null)
+                    transaction.Rollback();
+            }
+            catch
+            {
+                // Preserve the original transaction error.
+            }
         }
 
         // ---------------------------------------------------------
@@ -67,46 +114,56 @@ namespace ClinicSystem.UI.Pages
         {
             loadingRecord = true;
 
-            dgvVisits.Rows.Clear();
-
-            string query = @"
-                SELECT
-                    a.AppointmentId,
-                    ISNULL(v.VisitId, 0) AS VisitId,
-                    ISNULL(v.VisitDate, CAST(a.StartTime AS date)) AS VisitDate,
-                    p.FullName AS PatientName,
-                    ISNULL(v.ChiefComplaint, '') AS ChiefComplaint,
-                    ISNULL(v.IsComplete, 0) AS IsComplete
-                FROM dbo.Appointments a
-                INNER JOIN dbo.Patients p
-                    ON a.PatientId = p.PatientId
-                INNER JOIN dbo.Providers pr
-                    ON a.ProviderId = pr.ProviderId
-                INNER JOIN dbo.Users u
-                    ON pr.UserId = u.UserId
-                LEFT JOIN dbo.Visits v
-                    ON a.AppointmentId = v.AppointmentId
-                WHERE
-                    (
-                        v.VisitId IS NOT NULL
-                        OR a.StatusId IN (4, 5)
-                    )";
-
-            if (UiSession.Role == UserRole.Provider)
-            {
-                query += " AND pr.UserId = @UserId";
-            }
-
-            query += " ORDER BY ISNULL(v.VisitDate, CAST(a.StartTime AS date)) DESC, a.StartTime DESC";
-
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
-                using (SqlCommand command = new SqlCommand(query, connection))
+                dgvVisits.Rows.Clear();
+
+                string query = @"
+SELECT
+    a.AppointmentId,
+    ISNULL(v.VisitId, 0) AS VisitId,
+    ISNULL(v.VisitDate, CAST(a.StartTime AS date)) AS VisitDate,
+    p.FullName AS PatientName,
+    ISNULL(v.ChiefComplaint, '') AS ChiefComplaint,
+    ISNULL(v.IsComplete, 0) AS IsComplete
+FROM dbo.Appointments a
+INNER JOIN dbo.Patients p
+    ON a.PatientId = p.PatientId
+INNER JOIN dbo.Providers pr
+    ON a.ProviderId = pr.ProviderId
+LEFT JOIN dbo.Visits v
+    ON a.AppointmentId = v.AppointmentId
+WHERE
+(
+    v.VisitId IS NOT NULL
+    OR a.StatusId IN (@InProgress, @Completed)
+)";
+
+                if (UiSession.Role == UserRole.Provider)
+                    query += " AND pr.UserId = @UserId";
+
+                query += @"
+ORDER BY
+    ISNULL(v.VisitDate, CAST(a.StartTime AS date)) DESC,
+    a.StartTime DESC";
+
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
                 {
+                    command.Parameters.Add(
+                        "@InProgress", SqlDbType.Int).Value =
+                        (int)AppointmentStatus.InProgress;
+
+                    command.Parameters.Add(
+                        "@Completed", SqlDbType.Int).Value =
+                        (int)AppointmentStatus.Completed;
+
                     if (UiSession.Role == UserRole.Provider)
                     {
-                        command.Parameters.Add("@UserId", SqlDbType.Int).Value =
+                        command.Parameters.Add(
+                            "@UserId", SqlDbType.Int).Value =
                             UiSession.UserId;
                     }
 
@@ -116,14 +173,23 @@ namespace ClinicSystem.UI.Pages
                     {
                         while (reader.Read())
                         {
-                            int appointmentId = Convert.ToInt32(reader["AppointmentId"]);
-                            int visitId = Convert.ToInt32(reader["VisitId"]);
-                            bool isComplete = Convert.ToBoolean(reader["IsComplete"]);
+                            int appointmentId =
+                                Convert.ToInt32(reader["AppointmentId"]);
+
+                            int visitId =
+                                Convert.ToInt32(reader["VisitId"]);
+
+                            bool isComplete =
+                                Convert.ToBoolean(reader["IsComplete"]);
 
                             int rowIndex = dgvVisits.Rows.Add(
-                                Convert.ToDateTime(reader["VisitDate"]).ToString("MMM dd, yyyy"),
+                                Convert.ToDateTime(reader["VisitDate"])
+                                    .ToString("MMM dd, yyyy"),
+
                                 reader["PatientName"].ToString(),
-                                string.IsNullOrWhiteSpace(reader["ChiefComplaint"].ToString())
+
+                                string.IsNullOrWhiteSpace(
+                                    reader["ChiefComplaint"].ToString())
                                     ? "No note yet"
                                     : reader["ChiefComplaint"].ToString()
                             );
@@ -138,11 +204,23 @@ namespace ClinicSystem.UI.Pages
                     }
                 }
             }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(
+                    "SQL ERROR WHILE LOADING VISITS\n\n" +
+                    "Error Number: " + ex.Number + "\n\n" +
+                    "Message: " + ex.Message + "\n\n" +
+                    "Procedure: " + ex.Procedure + "\n\n" +
+                    "Line Number: " + ex.LineNumber,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
             catch (Exception ex)
             {
                 MessageBox.Show(
                     "Unable to load visit records.\n\n" + ex.Message,
-                    "Database Error",
+                    "Application Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -155,6 +233,8 @@ namespace ClinicSystem.UI.Pages
             {
                 dgvVisits.ClearSelection();
                 dgvVisits.Rows[0].Selected = true;
+                dgvVisits.CurrentCell = dgvVisits.Rows[0].Cells[0];
+
                 LoadSelectedVisit();
             }
             else
@@ -163,12 +243,12 @@ namespace ClinicSystem.UI.Pages
             }
         }
 
-        private void dgvVisits_SelectionChanged(object sender, EventArgs e)
+        private void dgvVisits_SelectionChanged(
+            object sender,
+            EventArgs e)
         {
             if (!loadingRecord)
-            {
                 LoadSelectedVisit();
-            }
         }
 
         private void LoadSelectedVisit()
@@ -180,7 +260,8 @@ namespace ClinicSystem.UI.Pages
                 return;
             }
 
-            VisitItem item = dgvVisits.CurrentRow.Tag as VisitItem;
+            VisitItem item =
+                dgvVisits.CurrentRow.Tag as VisitItem;
 
             if (item == null)
             {
@@ -209,32 +290,47 @@ namespace ClinicSystem.UI.Pages
 
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
                     string query = @"
-                        SELECT
-                            v.VisitId,
-                            v.ChiefComplaint,
-                            v.Observations,
-                            v.TreatmentPlan,
-                            v.IsComplete,
-                            p.FullName,
-                            ISNULL(pp.Allergies, '') AS Allergies
-                        FROM dbo.Appointments a
-                        INNER JOIN dbo.Patients p
-                            ON a.PatientId = p.PatientId
-                        LEFT JOIN dbo.PatientProfiles pp
-                            ON p.PatientId = pp.PatientId
-                        LEFT JOIN dbo.Visits v
-                            ON a.AppointmentId = v.AppointmentId
-                        WHERE a.AppointmentId = @AppointmentId";
+SELECT
+    v.VisitId,
+    v.ChiefComplaint,
+    v.Observations,
+    v.TreatmentPlan,
+    v.IsComplete,
+    p.FullName,
+    ISNULL(pp.Allergies, '') AS Allergies
+FROM dbo.Appointments a
+INNER JOIN dbo.Patients p
+    ON a.PatientId = p.PatientId
+INNER JOIN dbo.Providers pr
+    ON a.ProviderId = pr.ProviderId
+LEFT JOIN dbo.PatientProfiles pp
+    ON p.PatientId = pp.PatientId
+LEFT JOIN dbo.Visits v
+    ON a.AppointmentId = v.AppointmentId
+WHERE a.AppointmentId = @AppointmentId";
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    if (UiSession.Role == UserRole.Provider)
+                        query += " AND pr.UserId = @UserId";
+
+                    using (SqlCommand command =
+                        new SqlCommand(query, connection))
                     {
-                        command.Parameters.Add("@AppointmentId", SqlDbType.Int).Value =
+                        command.Parameters.Add(
+                            "@AppointmentId", SqlDbType.Int).Value =
                             currentAppointmentId;
+
+                        if (UiSession.Role == UserRole.Provider)
+                        {
+                            command.Parameters.Add(
+                                "@UserId", SqlDbType.Int).Value =
+                                UiSession.UserId;
+                        }
 
                         using (SqlDataReader reader = command.ExecuteReader())
                         {
@@ -244,9 +340,10 @@ namespace ClinicSystem.UI.Pages
                                 return;
                             }
 
-                            currentVisitId = reader["VisitId"] == DBNull.Value
-                                ? 0
-                                : Convert.ToInt32(reader["VisitId"]);
+                            currentVisitId =
+                                reader["VisitId"] == DBNull.Value
+                                    ? 0
+                                    : Convert.ToInt32(reader["VisitId"]);
 
                             txtComplaint.Text =
                                 reader["ChiefComplaint"] == DBNull.Value
@@ -270,7 +367,8 @@ namespace ClinicSystem.UI.Pages
                             lblNotePatient.Text =
                                 reader["FullName"].ToString();
 
-                            string allergies = reader["Allergies"].ToString();
+                            string allergies =
+                                reader["Allergies"].ToString();
 
                             lblAllergy.Text =
                                 string.IsNullOrWhiteSpace(allergies)
@@ -292,65 +390,94 @@ namespace ClinicSystem.UI.Pages
                 }
 
                 lblNoteTitle.Text = "Clinical Notes";
-                lblNoteStatus.Text = currentVisitComplete
-                    ? "Completed"
-                    : "Draft";
+
+                lblNoteStatus.Text =
+                    currentVisitComplete ? "Completed" : "Draft";
 
                 ApplyRecordPermissions();
             }
-            catch (Exception ex)
+            catch (SqlException ex)
             {
+                ClearRecord();
+
                 MessageBox.Show(
-                    "Unable to load visit details.\n\n" + ex.Message,
+                    "SQL ERROR WHILE LOADING VISIT DETAILS\n\n" +
+                    "Error Number: " + ex.Number + "\n\n" +
+                    "Message: " + ex.Message + "\n\n" +
+                    "Procedure: " + ex.Procedure + "\n\n" +
+                    "Line Number: " + ex.LineNumber,
                     "Database Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+            catch (Exception ex)
+            {
+                ClearRecord();
+
+                MessageBox.Show(
+                    "Unable to load visit details.\n\n" + ex.Message,
+                    "Application Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
+
+        // ---------------------------------------------------------
+        // LOAD DIAGNOSES
+        // ---------------------------------------------------------
 
         private void LoadDiagnoses(SqlConnection connection)
         {
             dgvDiagnoses.Rows.Clear();
 
             string query = @"
-                SELECT Description
-                FROM dbo.Diagnoses
-                WHERE VisitId = @VisitId
-                ORDER BY DiagnosisId";
+SELECT Description
+FROM dbo.Diagnoses
+WHERE VisitId = @VisitId
+ORDER BY DiagnosisId";
 
-            using (SqlCommand command = new SqlCommand(query, connection))
+            using (SqlCommand command =
+                new SqlCommand(query, connection))
             {
-                command.Parameters.Add("@VisitId", SqlDbType.Int).Value =
+                command.Parameters.Add(
+                    "@VisitId", SqlDbType.Int).Value =
                     currentVisitId;
 
                 using (SqlDataReader reader = command.ExecuteReader())
                 {
                     while (reader.Read())
                     {
-                        dgvDiagnoses.Rows.Add(reader["Description"].ToString());
+                        dgvDiagnoses.Rows.Add(
+                            reader["Description"].ToString());
                     }
                 }
             }
         }
+
+        // ---------------------------------------------------------
+        // LOAD PRESCRIPTIONS
+        // ---------------------------------------------------------
 
         private void LoadPrescriptions(SqlConnection connection)
         {
             dgvRx.Rows.Clear();
 
             string query = @"
-                SELECT
-                    MedicationName,
-                    Dosage,
-                    Frequency,
-                    Duration,
-                    Instructions
-                FROM dbo.Prescriptions
-                WHERE VisitId = @VisitId
-                ORDER BY PrescriptionId";
+SELECT
+    MedicationName,
+    Dosage,
+    Frequency,
+    Duration,
+    Instructions
+FROM dbo.Prescriptions
+WHERE VisitId = @VisitId
+ORDER BY PrescriptionId";
 
-            using (SqlCommand command = new SqlCommand(query, connection))
+            using (SqlCommand command =
+                new SqlCommand(query, connection))
             {
-                command.Parameters.Add("@VisitId", SqlDbType.Int).Value =
+                command.Parameters.Add(
+                    "@VisitId", SqlDbType.Int).Value =
                     currentVisitId;
 
                 using (SqlDataReader reader = command.ExecuteReader())
@@ -359,13 +486,158 @@ namespace ClinicSystem.UI.Pages
                     {
                         dgvRx.Rows.Add(
                             reader["MedicationName"].ToString(),
-                            reader["Dosage"] == DBNull.Value ? "" : reader["Dosage"].ToString(),
-                            reader["Frequency"] == DBNull.Value ? "" : reader["Frequency"].ToString(),
-                            reader["Duration"] == DBNull.Value ? "" : reader["Duration"].ToString(),
-                            reader["Instructions"] == DBNull.Value ? "" : reader["Instructions"].ToString()
+                            reader["Dosage"] == DBNull.Value
+                                ? "" : reader["Dosage"].ToString(),
+                            reader["Frequency"] == DBNull.Value
+                                ? "" : reader["Frequency"].ToString(),
+                            reader["Duration"] == DBNull.Value
+                                ? "" : reader["Duration"].ToString(),
+                            reader["Instructions"] == DBNull.Value
+                                ? "" : reader["Instructions"].ToString()
                         );
                     }
                 }
+            }
+        }
+
+        // ---------------------------------------------------------
+        // CREATE INVOICE WHEN VISIT IS COMPLETED
+        // ---------------------------------------------------------
+
+        private void CreateInvoiceIfMissing(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int appointmentId)
+        {
+            string checkInvoice = @"
+SELECT InvoiceId
+FROM dbo.Invoices WITH (UPDLOCK, HOLDLOCK)
+WHERE AppointmentId = @AppointmentId";
+
+            int invoiceId = 0;
+
+            using (SqlCommand command = new SqlCommand(
+                checkInvoice,
+                connection,
+                transaction))
+            {
+                command.Parameters.Add(
+                    "@AppointmentId", SqlDbType.Int).Value =
+                    appointmentId;
+
+                object result = command.ExecuteScalar();
+
+                if (result != null && result != DBNull.Value)
+                    invoiceId = Convert.ToInt32(result);
+            }
+
+            if (invoiceId > 0)
+                return;
+
+            string appointmentTypeQuery = @"
+SELECT
+    t.TypeName,
+    t.DefaultFee
+FROM dbo.Appointments a
+INNER JOIN dbo.AppointmentTypes t
+    ON a.TypeId = t.TypeId
+WHERE a.AppointmentId = @AppointmentId";
+
+            string typeName;
+            decimal defaultFee;
+
+            using (SqlCommand command = new SqlCommand(
+                appointmentTypeQuery,
+                connection,
+                transaction))
+            {
+                command.Parameters.Add(
+                    "@AppointmentId", SqlDbType.Int).Value =
+                    appointmentId;
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    if (!reader.Read())
+                    {
+                        throw new InvalidOperationException(
+                            "The appointment type could not be found. " +
+                            "The visit was not completed.");
+                    }
+
+                    typeName = reader["TypeName"].ToString();
+                    defaultFee = Convert.ToDecimal(reader["DefaultFee"]);
+                }
+            }
+
+            string insertInvoice = @"
+INSERT INTO dbo.Invoices
+(
+    AppointmentId,
+    InvoiceDate
+)
+VALUES
+(
+    @AppointmentId,
+    @InvoiceDate
+);
+
+SELECT CAST(SCOPE_IDENTITY() AS int);";
+
+            using (SqlCommand command = new SqlCommand(
+                insertInvoice,
+                connection,
+                transaction))
+            {
+                command.Parameters.Add(
+                    "@AppointmentId", SqlDbType.Int).Value =
+                    appointmentId;
+
+                command.Parameters.Add(
+                    "@InvoiceDate", SqlDbType.Date).Value =
+                    DateTime.Today;
+
+                invoiceId = Convert.ToInt32(command.ExecuteScalar());
+            }
+
+            if (defaultFee <= 0)
+                return;
+
+            string insertInvoiceItem = @"
+INSERT INTO dbo.InvoiceItems
+(
+    InvoiceId,
+    Description,
+    Amount
+)
+VALUES
+(
+    @InvoiceId,
+    @Description,
+    @Amount
+)";
+
+            using (SqlCommand command = new SqlCommand(
+                insertInvoiceItem,
+                connection,
+                transaction))
+            {
+                command.Parameters.Add(
+                    "@InvoiceId", SqlDbType.Int).Value =
+                    invoiceId;
+
+                command.Parameters.Add(
+                    "@Description", SqlDbType.NVarChar, 400).Value =
+                    typeName;
+
+                SqlParameter amountParameter =
+                    command.Parameters.Add(
+                        "@Amount", SqlDbType.Decimal);
+
+                amountParameter.Precision = 10;
+                amountParameter.Scale = 2;
+                amountParameter.Value = defaultFee;
+
+                command.ExecuteNonQuery();
             }
         }
 
@@ -382,6 +654,7 @@ namespace ClinicSystem.UI.Pages
                     "No Visit Selected",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return false;
             }
 
@@ -392,6 +665,7 @@ namespace ClinicSystem.UI.Pages
                     "Completed Visit",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return false;
             }
 
@@ -402,31 +676,42 @@ namespace ClinicSystem.UI.Pages
                     "Validation",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 txtComplaint.Focus();
                 return false;
             }
 
             if (txtComplaint.Text.Trim().Length > 1000)
             {
-                MessageBox.Show("Chief complaint cannot exceed 1000 characters.");
+                MessageBox.Show(
+                    "Chief complaint cannot exceed 1000 characters.");
+
                 return false;
             }
 
             if (txtObservations.Text.Length > 4000)
             {
-                MessageBox.Show("Observations cannot exceed 4000 characters.");
+                MessageBox.Show(
+                    "Observations cannot exceed 4000 characters.");
+
                 return false;
             }
 
             if (txtPlan.Text.Length > 4000)
             {
-                MessageBox.Show("Treatment plan cannot exceed 4000 characters.");
+                MessageBox.Show(
+                    "Treatment plan cannot exceed 4000 characters.");
+
                 return false;
             }
 
+            int appointmentIdToSave = currentAppointmentId;
+            int savedVisitId = currentVisitId;
+
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
@@ -435,163 +720,340 @@ namespace ClinicSystem.UI.Pages
                     {
                         try
                         {
-                            if (currentVisitId == 0)
+                            // 1. Verify provider ownership.
+                            if (UiSession.Role == UserRole.Provider)
+                            {
+                                string ownershipQuery = @"
+SELECT COUNT(*)
+FROM dbo.Appointments a
+INNER JOIN dbo.Providers pr
+    ON a.ProviderId = pr.ProviderId
+WHERE a.AppointmentId = @AppointmentId
+AND pr.UserId = @UserId";
+
+                                using (SqlCommand ownershipCommand =
+                                    new SqlCommand(
+                                        ownershipQuery,
+                                        connection,
+                                        transaction))
+                                {
+                                    ownershipCommand.Parameters.Add(
+                                        "@AppointmentId", SqlDbType.Int).Value =
+                                        appointmentIdToSave;
+
+                                    ownershipCommand.Parameters.Add(
+                                        "@UserId", SqlDbType.Int).Value =
+                                        UiSession.UserId;
+
+                                    int ownsAppointment =
+                                        Convert.ToInt32(
+                                            ownershipCommand.ExecuteScalar());
+
+                                    if (ownsAppointment != 1)
+                                    {
+                                        throw new InvalidOperationException(
+                                            "You are not authorized to edit this visit record.");
+                                    }
+                                }
+                            }
+
+                            // 2. Save the visit as a draft first.
+                            // The visit must not be completed yet.
+                            if (savedVisitId == 0)
                             {
                                 string insertVisit = @"
-                                    INSERT INTO dbo.Visits
-                                    (
-                                        AppointmentId,
-                                        VisitDate,
-                                        ChiefComplaint,
-                                        Observations,
-                                        TreatmentPlan,
-                                        IsComplete,
-                                        CompletedAt
-                                    )
-                                    VALUES
-                                    (
-                                        @AppointmentId,
-                                        CAST(GETDATE() AS date),
-                                        @Complaint,
-                                        @Observations,
-                                        @Plan,
-                                        @IsComplete,
-                                        @CompletedAt
-                                    );
+INSERT INTO dbo.Visits
+(
+    AppointmentId,
+    VisitDate,
+    ChiefComplaint,
+    Observations,
+    TreatmentPlan,
+    IsComplete,
+    CompletedAt
+)
+VALUES
+(
+    @AppointmentId,
+    CAST(GETDATE() AS date),
+    @Complaint,
+    @Observations,
+    @Plan,
+    @IsComplete,
+    @CompletedAt
+);
 
-                                    SELECT CAST(SCOPE_IDENTITY() AS int);";
+SELECT CAST(SCOPE_IDENTITY() AS int);";
 
                                 using (SqlCommand command =
-                                    new SqlCommand(insertVisit, connection, transaction))
+                                    new SqlCommand(
+                                        insertVisit,
+                                        connection,
+                                        transaction))
                                 {
-                                    AddVisitParameters(command, complete);
+                                    AddVisitParameters(
+                                        command,
+                                        false,
+                                        appointmentIdToSave);
 
-                                    currentVisitId =
-                                        Convert.ToInt32(command.ExecuteScalar());
+                                    savedVisitId =
+                                        Convert.ToInt32(
+                                            command.ExecuteScalar());
                                 }
                             }
                             else
                             {
                                 string updateVisit = @"
-                                    UPDATE dbo.Visits
-                                    SET
-                                        ChiefComplaint = @Complaint,
-                                        Observations = @Observations,
-                                        TreatmentPlan = @Plan,
-                                        IsComplete = @IsComplete,
-                                        CompletedAt = @CompletedAt
-                                    WHERE VisitId = @VisitId
-                                      AND IsComplete = 0";
+UPDATE dbo.Visits
+SET
+    ChiefComplaint = @Complaint,
+    Observations = @Observations,
+    TreatmentPlan = @Plan,
+    IsComplete = 0,
+    CompletedAt = NULL
+WHERE VisitId = @VisitId
+AND AppointmentId = @AppointmentId
+AND IsComplete = 0";
 
                                 using (SqlCommand command =
-                                    new SqlCommand(updateVisit, connection, transaction))
+                                    new SqlCommand(
+                                        updateVisit,
+                                        connection,
+                                        transaction))
                                 {
-                                    AddVisitParameters(command, complete);
+                                    AddVisitParameters(
+                                        command,
+                                        false,
+                                        appointmentIdToSave);
 
-                                    command.Parameters.Add("@VisitId", SqlDbType.Int).Value =
-                                        currentVisitId;
+                                    command.Parameters.Add(
+                                        "@VisitId", SqlDbType.Int).Value =
+                                        savedVisitId;
 
-                                    if (command.ExecuteNonQuery() != 1)
+                                    int affectedRows =
+                                        command.ExecuteNonQuery();
+
+                                    if (affectedRows != 1)
                                     {
-                                        throw new Exception(
-                                            "The visit could not be updated. It may already be completed.");
+                                        throw new InvalidOperationException(
+                                            "The visit could not be updated. " +
+                                            "It may already be completed or changed.");
                                     }
                                 }
                             }
 
-                            SaveDiagnoses(connection, transaction);
-                            SavePrescriptions(connection, transaction);
+                            // 3. Save diagnoses before completion.
+                            SaveDiagnoses(
+                                connection,
+                                transaction,
+                                savedVisitId);
+
+                            // 4. Save prescriptions before completion.
+                            // This prevents SQL error 51006.
+                            SavePrescriptions(
+                                connection,
+                                transaction,
+                                savedVisitId);
 
                             if (complete)
                             {
+                                // 5. Update appointment status.
                                 string updateAppointment = @"
-                                    UPDATE dbo.Appointments
-                                    SET StatusId = 5
-                                    WHERE AppointmentId = @AppointmentId
-                                      AND StatusId = 4";
+UPDATE dbo.Appointments
+SET StatusId = @Completed
+WHERE AppointmentId = @AppointmentId
+AND StatusId = @InProgress";
 
                                 using (SqlCommand command =
-                                    new SqlCommand(updateAppointment, connection, transaction))
+                                    new SqlCommand(
+                                        updateAppointment,
+                                        connection,
+                                        transaction))
                                 {
-                                    command.Parameters.Add("@AppointmentId", SqlDbType.Int).Value =
-                                        currentAppointmentId;
+                                    command.Parameters.Add(
+                                        "@AppointmentId", SqlDbType.Int).Value =
+                                        appointmentIdToSave;
 
-                                    command.ExecuteNonQuery();
+                                    command.Parameters.Add(
+                                        "@Completed", SqlDbType.Int).Value =
+                                        (int)AppointmentStatus.Completed;
+
+                                    command.Parameters.Add(
+                                        "@InProgress", SqlDbType.Int).Value =
+                                        (int)AppointmentStatus.InProgress;
+
+                                    int affectedRows =
+                                        command.ExecuteNonQuery();
+
+                                    if (affectedRows != 1)
+                                    {
+                                        throw new InvalidOperationException(
+                                            "The appointment could not be marked as completed. " +
+                                            "Its status may have changed. Please reload the record.");
+                                    }
                                 }
+
+                                // 6. Complete the visit after prescriptions.
+                                string completeVisit = @"
+UPDATE dbo.Visits
+SET
+    IsComplete = 1,
+    CompletedAt = @CompletedAt
+WHERE VisitId = @VisitId
+AND AppointmentId = @AppointmentId
+AND IsComplete = 0";
+
+                                using (SqlCommand command =
+                                    new SqlCommand(
+                                        completeVisit,
+                                        connection,
+                                        transaction))
+                                {
+                                    command.Parameters.Add(
+                                        "@VisitId", SqlDbType.Int).Value =
+                                        savedVisitId;
+
+                                    command.Parameters.Add(
+                                        "@AppointmentId", SqlDbType.Int).Value =
+                                        appointmentIdToSave;
+
+                                    command.Parameters.Add(
+                                        "@CompletedAt", SqlDbType.DateTime2).Value =
+                                        DateTime.Now;
+
+                                    int affectedRows =
+                                        command.ExecuteNonQuery();
+
+                                    if (affectedRows != 1)
+                                    {
+                                        throw new InvalidOperationException(
+                                            "The visit could not be marked as completed. " +
+                                            "Please reload the record and try again.");
+                                    }
+                                }
+
+                                // 7. Create invoice within the same transaction.
+                                CreateInvoiceIfMissing(
+                                    connection,
+                                    transaction,
+                                    appointmentIdToSave);
                             }
 
+                            // 8. Commit all changes together.
                             transaction.Commit();
                         }
                         catch
                         {
-                            transaction.Rollback();
+                            SafeRollback(transaction);
                             throw;
                         }
                     }
                 }
 
+                currentVisitId = savedVisitId;
                 currentVisitComplete = complete;
 
                 MessageBox.Show(
                     complete
-                        ? "Visit record completed successfully."
+                        ? "Visit record completed successfully. The invoice has also been created."
                         : "Visit record saved successfully.",
                     "Visit Records",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
 
                 LoadVisits();
-                SelectAppointment(currentAppointmentId);
+                SelectAppointment(appointmentIdToSave);
 
                 return true;
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(
+                    "SQL ERROR WHILE SAVING VISIT\n\n" +
+                    "Error Number: " + ex.Number + "\n\n" +
+                    "Message: " + ex.Message + "\n\n" +
+                    "Procedure: " + ex.Procedure + "\n\n" +
+                    "Line Number: " + ex.LineNumber,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                return false;
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Visit Record",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return false;
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Unable to save visit record.\n\n" + ex.Message,
-                    "Database Error",
+                    "Unable to save the visit record.\n\n" + ex.Message,
+                    "Application Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
+
                 return false;
             }
         }
 
-        private void AddVisitParameters(SqlCommand command, bool complete)
+        private void AddVisitParameters(
+            SqlCommand command,
+            bool complete,
+            int appointmentId)
         {
-            command.Parameters.Add("@AppointmentId", SqlDbType.Int).Value =
-                currentAppointmentId;
+            command.Parameters.Add(
+                "@AppointmentId", SqlDbType.Int).Value =
+                appointmentId;
 
-            command.Parameters.Add("@Complaint", SqlDbType.NVarChar, 1000).Value =
+            command.Parameters.Add(
+                "@Complaint", SqlDbType.NVarChar, 1000).Value =
                 txtComplaint.Text.Trim();
 
-            command.Parameters.Add("@Observations", SqlDbType.NVarChar, 4000).Value =
+            command.Parameters.Add(
+                "@Observations", SqlDbType.NVarChar, 4000).Value =
                 string.IsNullOrWhiteSpace(txtObservations.Text)
                     ? (object)DBNull.Value
                     : txtObservations.Text.Trim();
 
-            command.Parameters.Add("@Plan", SqlDbType.NVarChar, 4000).Value =
+            command.Parameters.Add(
+                "@Plan", SqlDbType.NVarChar, 4000).Value =
                 string.IsNullOrWhiteSpace(txtPlan.Text)
                     ? (object)DBNull.Value
                     : txtPlan.Text.Trim();
 
-            command.Parameters.Add("@IsComplete", SqlDbType.Bit).Value =
+            command.Parameters.Add(
+                "@IsComplete", SqlDbType.Bit).Value =
                 complete;
 
-            command.Parameters.Add("@CompletedAt", SqlDbType.DateTime2).Value =
+            command.Parameters.Add(
+                "@CompletedAt", SqlDbType.DateTime2).Value =
                 complete ? (object)DateTime.Now : DBNull.Value;
         }
 
+        // ---------------------------------------------------------
+        // SAVE DIAGNOSES
+        // ---------------------------------------------------------
+
         private void SaveDiagnoses(
             SqlConnection connection,
-            SqlTransaction transaction)
+            SqlTransaction transaction,
+            int visitId)
         {
             using (SqlCommand delete = new SqlCommand(
                 "DELETE FROM dbo.Diagnoses WHERE VisitId = @VisitId",
                 connection,
                 transaction))
             {
-                delete.Parameters.Add("@VisitId", SqlDbType.Int).Value =
-                    currentVisitId;
+                delete.Parameters.Add(
+                    "@VisitId", SqlDbType.Int).Value =
+                    visitId;
+
                 delete.ExecuteNonQuery();
             }
 
@@ -601,24 +1063,38 @@ namespace ClinicSystem.UI.Pages
                     continue;
 
                 string description =
-                    Convert.ToString(row.Cells["colDiagnosis"].Value).Trim();
+                    Convert.ToString(
+                        row.Cells["colDiagnosis"].Value).Trim();
 
                 if (string.IsNullOrWhiteSpace(description))
                     continue;
 
                 if (description.Length > 300)
-                    throw new Exception("A diagnosis cannot exceed 300 characters.");
+                {
+                    throw new InvalidOperationException(
+                        "A diagnosis cannot exceed 300 characters.");
+                }
 
-                using (SqlCommand command = new SqlCommand(
-                    @"INSERT INTO dbo.Diagnoses (VisitId, Description)
-                      VALUES (@VisitId, @Description)",
+                using (SqlCommand command = new SqlCommand(@"
+INSERT INTO dbo.Diagnoses
+(
+    VisitId,
+    Description
+)
+VALUES
+(
+    @VisitId,
+    @Description
+)",
                     connection,
                     transaction))
                 {
-                    command.Parameters.Add("@VisitId", SqlDbType.Int).Value =
-                        currentVisitId;
+                    command.Parameters.Add(
+                        "@VisitId", SqlDbType.Int).Value =
+                        visitId;
 
-                    command.Parameters.Add("@Description", SqlDbType.NVarChar, 300).Value =
+                    command.Parameters.Add(
+                        "@Description", SqlDbType.NVarChar, 300).Value =
                         description;
 
                     command.ExecuteNonQuery();
@@ -626,17 +1102,24 @@ namespace ClinicSystem.UI.Pages
             }
         }
 
+        // ---------------------------------------------------------
+        // SAVE PRESCRIPTIONS
+        // ---------------------------------------------------------
+
         private void SavePrescriptions(
             SqlConnection connection,
-            SqlTransaction transaction)
+            SqlTransaction transaction,
+            int visitId)
         {
             using (SqlCommand delete = new SqlCommand(
                 "DELETE FROM dbo.Prescriptions WHERE VisitId = @VisitId",
                 connection,
                 transaction))
             {
-                delete.Parameters.Add("@VisitId", SqlDbType.Int).Value =
-                    currentVisitId;
+                delete.Parameters.Add(
+                    "@VisitId", SqlDbType.Int).Value =
+                    visitId;
+
                 delete.ExecuteNonQuery();
             }
 
@@ -661,7 +1144,10 @@ namespace ClinicSystem.UI.Pages
                 }
 
                 if (string.IsNullOrWhiteSpace(medication))
-                    throw new Exception("Enter a medication name for each prescription.");
+                {
+                    throw new InvalidOperationException(
+                        "Enter a medication name for each prescription.");
+                }
 
                 if (medication.Length > 200 ||
                     dosage.Length > 100 ||
@@ -669,46 +1155,54 @@ namespace ClinicSystem.UI.Pages
                     duration.Length > 100 ||
                     instructions.Length > 600)
                 {
-                    throw new Exception(
+                    throw new InvalidOperationException(
                         "One or more prescription fields exceed the database length limit.");
                 }
 
                 using (SqlCommand command = new SqlCommand(@"
-                    INSERT INTO dbo.Prescriptions
-                    (
-                        VisitId,
-                        MedicationName,
-                        Dosage,
-                        Frequency,
-                        Duration,
-                        Instructions
-                    )
-                    VALUES
-                    (
-                        @VisitId,
-                        @Medication,
-                        @Dosage,
-                        @Frequency,
-                        @Duration,
-                        @Instructions
-                    )", connection, transaction))
+INSERT INTO dbo.Prescriptions
+(
+    VisitId,
+    MedicationName,
+    Dosage,
+    Frequency,
+    Duration,
+    Instructions
+)
+VALUES
+(
+    @VisitId,
+    @Medication,
+    @Dosage,
+    @Frequency,
+    @Duration,
+    @Instructions
+)",
+                    connection,
+                    transaction))
                 {
-                    command.Parameters.Add("@VisitId", SqlDbType.Int).Value =
-                        currentVisitId;
+                    command.Parameters.Add(
+                        "@VisitId", SqlDbType.Int).Value =
+                        visitId;
 
-                    command.Parameters.Add("@Medication", SqlDbType.NVarChar, 200).Value =
+                    command.Parameters.Add(
+                        "@Medication", SqlDbType.NVarChar, 200).Value =
                         medication;
 
-                    command.Parameters.Add("@Dosage", SqlDbType.NVarChar, 100).Value =
+                    command.Parameters.Add(
+                        "@Dosage", SqlDbType.NVarChar, 100).Value =
                         DbValue(dosage);
 
-                    command.Parameters.Add("@Frequency", SqlDbType.NVarChar, 100).Value =
+                    command.Parameters.Add(
+                        "@Frequency", SqlDbType.NVarChar, 100).Value =
                         DbValue(frequency);
 
-                    command.Parameters.Add("@Duration", SqlDbType.NVarChar, 100).Value =
+                    command.Parameters.Add(
+                        "@Duration", SqlDbType.NVarChar, 100).Value =
                         DbValue(duration);
 
-                    command.Parameters.Add("@Instructions", SqlDbType.NVarChar, 600).Value =
+                    command.Parameters.Add(
+                        "@Instructions", SqlDbType.NVarChar, 600).Value =
                         DbValue(instructions);
 
                     command.ExecuteNonQuery();
@@ -716,9 +1210,16 @@ namespace ClinicSystem.UI.Pages
             }
         }
 
-        private string CellText(DataGridViewRow row, string columnName)
+        // ---------------------------------------------------------
+        // GRID HELPERS
+        // ---------------------------------------------------------
+
+        private string CellText(
+            DataGridViewRow row,
+            string columnName)
         {
             object value = row.Cells[columnName].Value;
+
             return value == null || value == DBNull.Value
                 ? ""
                 : value.ToString().Trim();
@@ -732,10 +1233,12 @@ namespace ClinicSystem.UI.Pages
         }
 
         // ---------------------------------------------------------
-        // DIAGNOSES
+        // DIAGNOSES BUTTONS
         // ---------------------------------------------------------
 
-        private void btnAddDiagnosis_Click(object sender, EventArgs e)
+        private void btnAddDiagnosis_Click(
+            object sender,
+            EventArgs e)
         {
             if (!CanEditRecord())
                 return;
@@ -751,7 +1254,8 @@ namespace ClinicSystem.UI.Pages
 
             if (diagnosis.Length > 300)
             {
-                MessageBox.Show("Diagnosis cannot exceed 300 characters.");
+                MessageBox.Show(
+                    "Diagnosis cannot exceed 300 characters.");
                 return;
             }
 
@@ -760,7 +1264,9 @@ namespace ClinicSystem.UI.Pages
             txtNewDiagnosis.Focus();
         }
 
-        private void btnRemoveDiagnosis_Click(object sender, EventArgs e)
+        private void btnRemoveDiagnosis_Click(
+            object sender,
+            EventArgs e)
         {
             if (!CanEditRecord())
                 return;
@@ -773,21 +1279,27 @@ namespace ClinicSystem.UI.Pages
         }
 
         // ---------------------------------------------------------
-        // PRESCRIPTIONS
+        // PRESCRIPTION BUTTONS
         // ---------------------------------------------------------
 
-        private void btnAddRx_Click(object sender, EventArgs e)
+        private void btnAddRx_Click(
+            object sender,
+            EventArgs e)
         {
             if (!CanEditRecord())
                 return;
 
             int rowIndex = dgvRx.Rows.Add("", "", "", "", "");
 
-            dgvRx.CurrentCell = dgvRx.Rows[rowIndex].Cells["colMed"];
+            dgvRx.CurrentCell =
+                dgvRx.Rows[rowIndex].Cells["colMed"];
+
             dgvRx.BeginEdit(true);
         }
 
-        private void btnRemoveRx_Click(object sender, EventArgs e)
+        private void btnRemoveRx_Click(
+            object sender,
+            EventArgs e)
         {
             if (!CanEditRecord())
                 return;
@@ -803,12 +1315,16 @@ namespace ClinicSystem.UI.Pages
         // SAVE / COMPLETE / ADDENDUM
         // ---------------------------------------------------------
 
-        private void btnSaveDraft_Click(object sender, EventArgs e)
+        private void btnSaveDraft_Click(
+            object sender,
+            EventArgs e)
         {
             SaveVisit(false);
         }
 
-        private void btnComplete_Click(object sender, EventArgs e)
+        private void btnComplete_Click(
+            object sender,
+            EventArgs e)
         {
             if (currentVisitComplete)
             {
@@ -817,25 +1333,17 @@ namespace ClinicSystem.UI.Pages
             }
 
             DialogResult result = MessageBox.Show(
-                "Complete this visit record?\n\nAfter completion, the clinical note cannot be edited.",
+                "Complete this visit record?\n\n" +
+                "After completion, the clinical note cannot be edited.",
                 "Complete Visit",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
 
             if (result == DialogResult.Yes)
-            {
                 SaveVisit(true);
-            }
         }
 
-        private void btnAddendum_Click(object sender, EventArgs e)
-        {
-            MessageBox.Show(
-                "Addendums cannot currently be saved because the database does not contain an addendum table or addendum field.\n\nThe completed clinical note has not been changed.",
-                "Addendum Not Available",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
-        }
+    
 
         // ---------------------------------------------------------
         // TABS
@@ -868,7 +1376,7 @@ namespace ClinicSystem.UI.Pages
         }
 
         // ---------------------------------------------------------
-        // PERMISSIONS AND HELPERS
+        // PERMISSIONS
         // ---------------------------------------------------------
 
         private bool CanEditRecord()
@@ -886,6 +1394,7 @@ namespace ClinicSystem.UI.Pages
                     "Read Only",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return false;
             }
 
@@ -904,15 +1413,22 @@ namespace ClinicSystem.UI.Pages
             dgvRx.ReadOnly = !canEdit;
 
             txtNewDiagnosis.Enabled = canEdit;
+
             btnAddDiagnosis.Enabled = canEdit;
             btnRemoveDiagnosis.Enabled = canEdit;
+
             btnAddRx.Enabled = canEdit;
             btnRemoveRx.Enabled = canEdit;
+
             btnSaveDraft.Enabled = canEdit;
             btnComplete.Enabled = canEdit;
 
-            btnAddendum.Enabled = currentVisitComplete;
+         
         }
+
+        // ---------------------------------------------------------
+        // SELECT APPOINTMENT
+        // ---------------------------------------------------------
 
         private void SelectAppointment(int appointmentId)
         {
@@ -920,7 +1436,8 @@ namespace ClinicSystem.UI.Pages
             {
                 VisitItem item = row.Tag as VisitItem;
 
-                if (item != null && item.AppointmentId == appointmentId)
+                if (item != null &&
+                    item.AppointmentId == appointmentId)
                 {
                     row.Selected = true;
                     dgvVisits.CurrentCell = row.Cells[0];
@@ -928,6 +1445,10 @@ namespace ClinicSystem.UI.Pages
                 }
             }
         }
+
+        // ---------------------------------------------------------
+        // CLEAR RECORD
+        // ---------------------------------------------------------
 
         private void ClearRecord()
         {

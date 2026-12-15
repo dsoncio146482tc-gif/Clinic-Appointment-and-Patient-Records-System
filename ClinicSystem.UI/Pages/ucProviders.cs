@@ -1,6 +1,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Windows.Forms;
@@ -53,10 +54,10 @@ namespace ClinicSystem.UI.Pages
 
         private void LoadProviders()
         {
-            dgvProviders.Rows.Clear();
-
             try
             {
+                DataTable providersTable = new DataTable();
+
                 using (SqlConnection connection =
                     DatabaseConnection.GetConnection())
                 {
@@ -78,47 +79,50 @@ namespace ClinicSystem.UI.Pages
 
                     using (SqlCommand command =
                         new SqlCommand(query, connection))
-                    using (SqlDataReader reader =
-                        command.ExecuteReader())
+                    using (SqlDataAdapter adapter =
+                        new SqlDataAdapter(command))
                     {
-                        while (reader.Read())
-                        {
-                            int providerId =
-                                Convert.ToInt32(reader["ProviderId"]);
+                        adapter.Fill(providersTable);
+                    }
 
-                            string name =
-                                reader["FullName"].ToString();
+                    dgvProviders.Rows.Clear();
 
-                            string specialty =
-                                reader["Specialty"].ToString();
+                    foreach (DataRow provider in providersTable.Rows)
+                    {
+                        int providerId =
+                            Convert.ToInt32(provider["ProviderId"]);
 
-                            string contact =
-                                reader["ContactNumber"].ToString();
+                        string name =
+                            Convert.ToString(provider["FullName"]);
 
-                            bool providerActive =
-                                Convert.ToBoolean(reader["ProviderActive"]);
+                        string specialty =
+                            Convert.ToString(provider["Specialty"]);
 
-                            bool userActive =
-                                Convert.ToBoolean(reader["UserActive"]);
+                        string contact =
+                            Convert.ToString(provider["ContactNumber"]);
 
-                            bool active = providerActive && userActive;
+                        bool providerActive =
+                            Convert.ToBoolean(provider["ProviderActive"]);
 
-                            DataGridViewRow row =
-                                new DataGridViewRow();
+                        bool userActive =
+                            Convert.ToBoolean(provider["UserActive"]);
 
-                            row.CreateCells(
-                                dgvProviders,
-                                name,
-                                specialty,
-                                contact,
-                                "Loading...",
-                                "Loading...",
-                                active ? "Active" : "Inactive");
+                        bool active = providerActive && userActive;
 
-                            row.Tag = providerId;
+                        DataGridViewRow row = new DataGridViewRow();
 
-                            dgvProviders.Rows.Add(row);
-                        }
+                        row.CreateCells(
+                            dgvProviders,
+                            name,
+                            specialty,
+                            contact,
+                            "Loading...",
+                            "Loading...",
+                            active ? "Active" : "Inactive");
+
+                        row.Tag = providerId;
+
+                        dgvProviders.Rows.Add(row);
                     }
 
                     LoadProviderAvailability(connection);
@@ -130,10 +134,20 @@ namespace ClinicSystem.UI.Pages
                 ThemeHelper.EnableStatusColors(
                     dgvProviders, "colStatus");
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Unable to load providers:\n\n" + ex.Message,
+                    "Unable to load provider records because of a database error.\n\n" +
+                    "Please check your database connection and try again.",
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while loading provider records.\n\n" +
+                    "Please try again. If the problem continues, contact your system administrator.",
                     "Provider Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
@@ -160,8 +174,8 @@ namespace ClinicSystem.UI.Pages
                       ORDER BY DayOfWeek",
                     connection))
                 {
-                    command.Parameters.AddWithValue(
-                        "@ProviderId", providerId);
+                    command.Parameters.Add(
+                        "@ProviderId", SqlDbType.Int).Value = providerId;
 
                     using (SqlDataReader reader =
                         command.ExecuteReader())
@@ -379,15 +393,18 @@ namespace ClinicSystem.UI.Pages
                                     connection,
                                     transaction))
                             {
-                                findUser.Parameters.AddWithValue(
-                                    "@ProviderId", providerId);
+                                findUser.Parameters.Add(
+                                    "@ProviderId", SqlDbType.Int).Value =
+                                    providerId;
 
                                 object result = findUser.ExecuteScalar();
 
-                                if (result == null)
+                                if (result == null ||
+                                    result == DBNull.Value)
                                 {
-                                    throw new Exception(
-                                        "Provider record was not found.");
+                                    throw new InvalidOperationException(
+                                        "The provider record could not be found. " +
+                                        "Please refresh the provider list.");
                                 }
 
                                 userId = Convert.ToInt32(result);
@@ -401,13 +418,22 @@ namespace ClinicSystem.UI.Pages
                                     connection,
                                     transaction))
                             {
-                                updateProvider.Parameters.AddWithValue(
-                                    "@IsActive", !deactivate);
+                                updateProvider.Parameters.Add(
+                                    "@IsActive", SqlDbType.Bit).Value =
+                                    !deactivate;
 
-                                updateProvider.Parameters.AddWithValue(
-                                    "@ProviderId", providerId);
+                                updateProvider.Parameters.Add(
+                                    "@ProviderId", SqlDbType.Int).Value =
+                                    providerId;
 
-                                updateProvider.ExecuteNonQuery();
+                                int affectedRows =
+                                    updateProvider.ExecuteNonQuery();
+
+                                if (affectedRows == 0)
+                                {
+                                    throw new InvalidOperationException(
+                                        "The provider status could not be updated.");
+                                }
                             }
 
                             using (SqlCommand updateUser =
@@ -418,20 +444,29 @@ namespace ClinicSystem.UI.Pages
                                     connection,
                                     transaction))
                             {
-                                updateUser.Parameters.AddWithValue(
-                                    "@IsActive", !deactivate);
+                                updateUser.Parameters.Add(
+                                    "@IsActive", SqlDbType.Bit).Value =
+                                    !deactivate;
 
-                                updateUser.Parameters.AddWithValue(
-                                    "@UserId", userId);
+                                updateUser.Parameters.Add(
+                                    "@UserId", SqlDbType.Int).Value =
+                                    userId;
 
-                                updateUser.ExecuteNonQuery();
+                                int affectedRows =
+                                    updateUser.ExecuteNonQuery();
+
+                                if (affectedRows == 0)
+                                {
+                                    throw new InvalidOperationException(
+                                        "The provider's user account could not be updated.");
+                                }
                             }
 
                             transaction.Commit();
                         }
                         catch
                         {
-                            transaction.Rollback();
+                            SafeRollback(transaction);
                             throw;
                         }
                     }
@@ -448,14 +483,44 @@ namespace ClinicSystem.UI.Pages
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Unable to update provider status:\n\n" +
-                    ex.Message,
+                    "Unable to update provider status because of a database error.\n\n" +
+                    "Please check your database connection and try again.",
                     "Database Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Provider Update",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while updating provider status.\n\n" +
+                    "Please try again.",
+                    "Provider Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void SafeRollback(SqlTransaction transaction)
+        {
+            try
+            {
+                if (transaction != null)
+                    transaction.Rollback();
+            }
+            catch
+            {
+                // Preserve the original exception.
             }
         }
     }

@@ -66,6 +66,7 @@
     <Compile Include="Controls\StatCard.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="Data\AppointmentStatus.cs" />
     <Compile Include="Data\DatabaseConnection.cs" />
     <Compile Include="UserAuthentication.cs" />
     <Compile Include="Forms\frmBlockTime.Designer.cs">
@@ -204,7 +205,6 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-    <Compile Include="SampleData\DemoData.cs" />
     <Compile Include="Theme\AppTheme.cs" />
     <Compile Include="Theme\GraphicsHelper.cs" />
     <Compile Include="Theme\GridHelper.cs" />

@@ -4,7 +4,6 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Drawing.Printing;
-using System.Globalization;
 using System.Windows.Forms;
 using ClinicSystem.UI.Data;
 using ClinicSystem.UI.Theme;
@@ -27,7 +26,8 @@ namespace ClinicSystem.UI.Forms
 
         private string _receiptNumber = "";
         private string _paymentMethod = "";
-        private bool _hasPayment = false;
+        private bool _hasPayment;
+        private bool _paymentLoadFailed;
 
         private readonly PrintDocument printDocument = new PrintDocument();
 
@@ -55,13 +55,13 @@ namespace ClinicSystem.UI.Forms
             InitializeComponent();
             ThemeHelper.Apply(this);
 
-            _invoiceNumber = invoice;
-            _patient = patient;
-            _date = date;
-            _total = total;
-            _paid = paid;
-            _balance = balance;
-            _status = status;
+            _invoiceNumber = invoice ?? "";
+            _patient = patient ?? "";
+            _date = date ?? "";
+            _total = total ?? "0.00";
+            _paid = paid ?? "0.00";
+            _balance = balance ?? "0.00";
+            _status = status ?? "Unpaid";
 
             lblRcptFooter.Text =
                 "Thank you. Please keep this receipt for your records.";
@@ -88,12 +88,12 @@ namespace ClinicSystem.UI.Forms
             dgvItems.AllowUserToAddRows = false;
             dgvItems.AutoGenerateColumns = false;
 
+            printDocument.PrintPage += PrintDocument_PrintPage;
+
             LoadInvoiceItems();
             LoadLatestPayment();
 
-            printDocument.PrintPage += PrintDocument_PrintPage;
-
-            btnPrint.Enabled = _hasPayment;
+            btnPrint.Enabled = _hasPayment && !_paymentLoadFailed;
         }
 
         // ---------------------------------------------------------
@@ -102,7 +102,7 @@ namespace ClinicSystem.UI.Forms
 
         private void LoadInvoiceItems()
         {
-            string sql = @"
+            const string sql = @"
                 SELECT
                     ii.Description,
                     ii.Amount
@@ -130,23 +130,33 @@ namespace ClinicSystem.UI.Forms
                     {
                         while (reader.Read())
                         {
+                            string description =
+                                reader["Description"] == DBNull.Value
+                                ? ""
+                                : Convert.ToString(reader["Description"]);
+
+                            decimal amount =
+                                reader["Amount"] == DBNull.Value
+                                ? 0m
+                                : Convert.ToDecimal(reader["Amount"]);
+
                             dgvItems.Rows.Add(
-                                reader["Description"].ToString(),
-                                Convert.ToDecimal(reader["Amount"])
-                                    .ToString("N2")
-                            );
+                                description,
+                                amount.ToString("N2"));
                         }
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load receipt charges.\n\n" + ex.Message,
-                    "Receipt Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                ShowReceiptLoadError(
+                    "Unable to load receipt charges because the database " +
+                    "could not be accessed.");
+            }
+            catch (Exception)
+            {
+                ShowReceiptLoadError(
+                    "An unexpected error occurred while loading receipt charges.");
             }
         }
 
@@ -156,7 +166,7 @@ namespace ClinicSystem.UI.Forms
 
         private void LoadLatestPayment()
         {
-            string sql = @"
+            const string sql = @"
                 SELECT TOP 1
                     p.ReceiptNumber,
                     p.PaymentDate,
@@ -188,10 +198,14 @@ namespace ClinicSystem.UI.Forms
                             _hasPayment = true;
 
                             _receiptNumber =
-                                reader["ReceiptNumber"].ToString();
+                                reader["ReceiptNumber"] == DBNull.Value
+                                ? ""
+                                : Convert.ToString(reader["ReceiptNumber"]);
 
                             _paymentMethod =
-                                reader["Method"].ToString();
+                                reader["Method"] == DBNull.Value
+                                ? ""
+                                : Convert.ToString(reader["Method"]);
 
                             DateTime paymentDate =
                                 Convert.ToDateTime(reader["PaymentDate"]);
@@ -221,15 +235,44 @@ namespace ClinicSystem.UI.Forms
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load payment information.\n\n" + ex.Message,
-                    "Receipt Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
+                _hasPayment = false;
+                _paymentLoadFailed = true;
+
+                ShowReceiptLoadError(
+                    "Unable to load payment information because the " +
+                    "database could not be accessed.");
+
+                lblRcptNo.Text = "Receipt No: Unavailable";
+                lblRcptFooter.Text =
+                    "Payment information could not be loaded.";
             }
+            catch (Exception)
+            {
+                _hasPayment = false;
+                _paymentLoadFailed = true;
+
+                ShowReceiptLoadError(
+                    "An unexpected error occurred while loading payment information.");
+
+                lblRcptNo.Text = "Receipt No: Unavailable";
+                lblRcptFooter.Text =
+                    "Payment information could not be loaded.";
+            }
+        }
+
+        // ---------------------------------------------------------
+        // RECEIPT ERROR MESSAGE
+        // ---------------------------------------------------------
+
+        private void ShowReceiptLoadError(string message)
+        {
+            MessageBox.Show(
+                message,
+                "Receipt Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
         }
 
         // ---------------------------------------------------------
@@ -238,14 +281,26 @@ namespace ClinicSystem.UI.Forms
 
         private void btnPrint_Click(object sender, EventArgs e)
         {
+            if (_paymentLoadFailed)
+            {
+                MessageBox.Show(
+                    "Payment information could not be verified. " +
+                    "Please reload the receipt before printing.",
+                    "Payment Information Unavailable",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
+
             if (!_hasPayment)
             {
                 MessageBox.Show(
-                    "A receipt cannot be printed because no payment has been recorded.",
+                    "A receipt cannot be printed because no payment " +
+                    "has been recorded.",
                     "No Payment",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
+                    MessageBoxIcon.Information);
 
                 return;
             }
@@ -264,18 +319,22 @@ namespace ClinicSystem.UI.Forms
 
                         printDocument.Print();
                     }
-                    catch (Exception ex)
+                    catch
                     {
                         MessageBox.Show(
-                            "Printing failed.\n\n" + ex.Message,
+                            "Printing failed. Please check your printer " +
+                            "connection and printer settings.",
                             "Print Error",
                             MessageBoxButtons.OK,
-                            MessageBoxIcon.Error
-                        );
+                            MessageBoxIcon.Error);
                     }
                 }
             }
         }
+
+        // ---------------------------------------------------------
+        // PRINT DOCUMENT
+        // ---------------------------------------------------------
 
         private void PrintDocument_PrintPage(
             object sender,
@@ -342,8 +401,11 @@ namespace ClinicSystem.UI.Forms
 
                 y += 22;
 
+                string paymentDate = lblRcptDate.Text.Replace(
+                    "Payment Date: ", "");
+
                 graphics.DrawString(
-                    "Payment Date: " + lblRcptDate.Text.Replace("Payment Date: ", ""),
+                    "Payment Date: " + paymentDate,
                     normalFont,
                     Brushes.Black,
                     x,

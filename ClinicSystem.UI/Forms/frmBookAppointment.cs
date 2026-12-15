@@ -68,7 +68,6 @@ namespace ClinicSystem.UI.Forms
             InitializeComponent();
             ThemeHelper.Apply(this);
 
-            // FIX: Enable scrolling for all generated appointment slots.
             flpSlots.AutoScroll = true;
             flpSlots.AutoSize = false;
             flpSlots.WrapContents = true;
@@ -81,9 +80,9 @@ namespace ClinicSystem.UI.Forms
             txtRequesterLast.Visible = false;
             txtRequestContact.Visible = false;
 
+            cmbPatient.Items.Clear();
             cmbProvider.Items.Clear();
             cmbType.Items.Clear();
-            cmbPatient.Items.Clear();
 
             cmbPatient.Leave += delegate { ResolvePatient(); };
             cmbProvider.SelectedIndexChanged += delegate { BuildSlots(); };
@@ -152,11 +151,39 @@ namespace ClinicSystem.UI.Forms
             }
         }
 
+        // ---------------------------------------------------------
+        // ERROR HANDLING
+        // ---------------------------------------------------------
+
+        private void ShowDatabaseError(string operation)
+        {
+            MessageBox.Show(
+                operation + " because of a database error. Please check your connection and try again.",
+                "Database Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowUnexpectedError(string operation)
+        {
+            MessageBox.Show(
+                "An unexpected application error occurred while " +
+                operation + ". Please try again.",
+                "Application Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        // ---------------------------------------------------------
+        // PATIENTS
+        // ---------------------------------------------------------
+
         private void LoadPatients()
         {
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
@@ -166,7 +193,8 @@ namespace ClinicSystem.UI.Forms
                         WHERE IsActive = 1
                         ORDER BY FullName;";
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlCommand command =
+                        new SqlCommand(query, connection))
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
                         while (reader.Read())
@@ -183,36 +211,39 @@ namespace ClinicSystem.UI.Forms
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load patients.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError("Unable to load patients");
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError("loading patients");
             }
         }
+
+        // ---------------------------------------------------------
+        // PROVIDERS
+        // ---------------------------------------------------------
 
         private void LoadProviders()
         {
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
                     const string query = @"
-                        SELECT
-                            p.ProviderId,
-                            u.FullName,
-                            p.Specialty
+                        SELECT p.ProviderId, u.FullName, p.Specialty
                         FROM dbo.Providers p
                         INNER JOIN dbo.Users u ON p.UserId = u.UserId
                         WHERE p.IsActive = 1
                           AND u.IsActive = 1
                         ORDER BY u.FullName;";
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlCommand command =
+                        new SqlCommand(query, connection))
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
                         while (reader.Read())
@@ -229,21 +260,26 @@ namespace ClinicSystem.UI.Forms
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load providers.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError("Unable to load providers");
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError("loading providers");
             }
         }
+
+        // ---------------------------------------------------------
+        // APPOINTMENT TYPES
+        // ---------------------------------------------------------
 
         private void LoadAppointmentTypes()
         {
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
@@ -252,7 +288,8 @@ namespace ClinicSystem.UI.Forms
                         FROM dbo.AppointmentTypes
                         ORDER BY TypeId;";
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlCommand command =
+                        new SqlCommand(query, connection))
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
                         while (reader.Read())
@@ -266,13 +303,13 @@ namespace ClinicSystem.UI.Forms
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load appointment types.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError("Unable to load appointment types");
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError("loading appointment types");
             }
         }
 
@@ -288,7 +325,8 @@ namespace ClinicSystem.UI.Forms
 
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
@@ -297,10 +335,11 @@ namespace ClinicSystem.UI.Forms
                         FROM dbo.AppointmentTypes
                         WHERE TypeId = @TypeId;";
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlCommand command =
+                        new SqlCommand(query, connection))
                     {
-                        command.Parameters.Add("@TypeId", SqlDbType.Int).Value =
-                            selected.Id;
+                        command.Parameters.Add(
+                            "@TypeId", SqlDbType.Int).Value = selected.Id;
 
                         using (SqlDataReader reader = command.ExecuteReader())
                         {
@@ -309,19 +348,20 @@ namespace ClinicSystem.UI.Forms
                                 lblDurationVal.Text =
                                     Convert.ToInt32(reader["DurationMinutes"]) +
                                     " minutes  |  default fee ₱" +
-                                    Convert.ToDecimal(reader["DefaultFee"]).ToString("N2");
+                                    Convert.ToDecimal(reader["DefaultFee"])
+                                        .ToString("N2");
                             }
                         }
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load appointment type details.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError("Unable to load appointment type details");
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError("loading appointment type details");
             }
         }
 
@@ -332,7 +372,8 @@ namespace ClinicSystem.UI.Forms
             if (selected == null)
                 return 0;
 
-            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
             {
                 connection.Open();
 
@@ -341,10 +382,11 @@ namespace ClinicSystem.UI.Forms
                     FROM dbo.AppointmentTypes
                     WHERE TypeId = @TypeId;";
 
-                using (SqlCommand command = new SqlCommand(query, connection))
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
                 {
-                    command.Parameters.Add("@TypeId", SqlDbType.Int).Value =
-                        selected.Id;
+                    command.Parameters.Add(
+                        "@TypeId", SqlDbType.Int).Value = selected.Id;
 
                     object result = command.ExecuteScalar();
 
@@ -361,6 +403,10 @@ namespace ClinicSystem.UI.Forms
             return ((int)date.DayOfWeek + 6) % 7 + 1;
         }
 
+        // ---------------------------------------------------------
+        // AVAILABLE TIME SLOTS
+        // ---------------------------------------------------------
+
         private void BuildSlots()
         {
             _selectedSlot = null;
@@ -375,7 +421,8 @@ namespace ClinicSystem.UI.Forms
                 flpSlots.AutoScrollPosition =
                     new System.Drawing.Point(0, 0);
 
-                LookupItem provider = cmbProvider.SelectedItem as LookupItem;
+                LookupItem provider =
+                    cmbProvider.SelectedItem as LookupItem;
 
                 if (provider == null || cmbType.SelectedItem == null)
                     return;
@@ -385,11 +432,13 @@ namespace ClinicSystem.UI.Forms
                 if (duration <= 0)
                     return;
 
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
-                    int dayNumber = GetDayOfWeekNumber(dtpDate.Value.Date);
+                    int dayNumber =
+                        GetDayOfWeekNumber(dtpDate.Value.Date);
 
                     AvailabilityInfo availability = null;
 
@@ -405,12 +454,13 @@ namespace ClinicSystem.UI.Forms
                           AND DayOfWeek = @DayOfWeek;";
 
                     using (SqlCommand command =
-                           new SqlCommand(availabilityQuery, connection))
+                        new SqlCommand(availabilityQuery, connection))
                     {
-                        command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
-                            provider.Id;
+                        command.Parameters.Add(
+                            "@ProviderId", SqlDbType.Int).Value = provider.Id;
 
-                        command.Parameters.Add("@DayOfWeek", SqlDbType.TinyInt).Value =
+                        command.Parameters.Add(
+                            "@DayOfWeek", SqlDbType.TinyInt).Value =
                             dayNumber;
 
                         using (SqlDataReader reader = command.ExecuteReader())
@@ -421,19 +471,23 @@ namespace ClinicSystem.UI.Forms
                                 {
                                     StartTime = (TimeSpan)reader["StartTime"],
                                     EndTime = (TimeSpan)reader["EndTime"],
-                                    BreakStart = reader["BreakStart"] == DBNull.Value
-                                        ? (TimeSpan?)null
-                                        : (TimeSpan)reader["BreakStart"],
-                                    BreakEnd = reader["BreakEnd"] == DBNull.Value
-                                        ? (TimeSpan?)null
-                                        : (TimeSpan)reader["BreakEnd"],
-                                    SlotMinutes = Convert.ToInt32(reader["SlotMinutes"])
+                                    BreakStart =
+                                        reader["BreakStart"] == DBNull.Value
+                                            ? (TimeSpan?)null
+                                            : (TimeSpan)reader["BreakStart"],
+                                    BreakEnd =
+                                        reader["BreakEnd"] == DBNull.Value
+                                            ? (TimeSpan?)null
+                                            : (TimeSpan)reader["BreakEnd"],
+                                    SlotMinutes =
+                                        Convert.ToInt32(reader["SlotMinutes"])
                                 };
                             }
                         }
                     }
 
-                    if (availability == null || availability.SlotMinutes <= 0)
+                    if (availability == null ||
+                        availability.SlotMinutes <= 0)
                     {
                         AddUnavailableMessage(
                             "No working schedule for this day.");
@@ -464,7 +518,12 @@ namespace ClinicSystem.UI.Forms
                         SELECT StartTime, EndTime
                         FROM dbo.Appointments
                         WHERE ProviderId = @ProviderId
-                          AND StatusId IN (1, 2, 3, 4)
+                          AND StatusId IN (
+                              @Requested,
+                              @Confirmed,
+                              @CheckedIn,
+                              @InProgress
+                          )
                           AND StartTime < @DayEnd
                           AND EndTime > @DayStart
                           AND AppointmentId <> @AppointmentId;",
@@ -473,46 +532,54 @@ namespace ClinicSystem.UI.Forms
                         dayEnd,
                         true);
 
-                    DateTime workStart = dayStart.Add(availability.StartTime);
-                    DateTime workEnd = dayStart.Add(availability.EndTime);
+                    DateTime workStart =
+                        dayStart.Add(availability.StartTime);
+
+                    DateTime workEnd =
+                        dayStart.Add(availability.EndTime);
 
                     for (DateTime slotStart = workStart;
                          slotStart.AddMinutes(duration) <= workEnd;
-                         slotStart = slotStart.AddMinutes(availability.SlotMinutes))
+                         slotStart = slotStart.AddMinutes(
+                             availability.SlotMinutes))
                     {
-                        DateTime slotEnd = slotStart.AddMinutes(duration);
+                        DateTime slotEnd =
+                            slotStart.AddMinutes(duration);
 
                         bool available = true;
 
-                        // Disable past and current time slots.
                         if (slotStart <= DateTime.Now)
                             available = false;
 
-                        // Check provider break time.
                         if (available &&
                             availability.BreakStart.HasValue &&
                             availability.BreakEnd.HasValue)
                         {
                             DateTime breakStart =
-                                dayStart.Add(availability.BreakStart.Value);
+                                dayStart.Add(
+                                    availability.BreakStart.Value);
 
                             DateTime breakEnd =
-                                dayStart.Add(availability.BreakEnd.Value);
+                                dayStart.Add(
+                                    availability.BreakEnd.Value);
 
-                            if (slotStart < breakEnd && slotEnd > breakStart)
+                            if (slotStart < breakEnd &&
+                                slotEnd > breakStart)
+                            {
                                 available = false;
+                            }
                         }
 
-                        // Check blocked periods.
                         if (available &&
-                            OverlapsAny(slotStart, slotEnd, _blockedTimes))
+                            OverlapsAny(
+                                slotStart, slotEnd, _blockedTimes))
                         {
                             available = false;
                         }
 
-                        // Check existing appointments.
                         if (available &&
-                            OverlapsAny(slotStart, slotEnd, _bookedTimes))
+                            OverlapsAny(
+                                slotStart, slotEnd, _bookedTimes))
                         {
                             available = false;
                         }
@@ -521,17 +588,19 @@ namespace ClinicSystem.UI.Forms
                     }
 
                     if (flpSlots.Controls.Count == 0)
+                    {
                         AddUnavailableMessage(
                             "No available slots for this date.");
+                    }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load available time slots.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError("Unable to load available time slots");
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError("loading available time slots");
             }
             finally
             {
@@ -548,21 +617,39 @@ namespace ClinicSystem.UI.Forms
             DateTime dayEnd,
             bool excludeCurrentAppointment)
         {
-            using (SqlCommand command = new SqlCommand(query, connection))
+            using (SqlCommand command =
+                new SqlCommand(query, connection))
             {
-                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
-                    providerId;
+                command.Parameters.Add(
+                    "@ProviderId", SqlDbType.Int).Value = providerId;
 
-                command.Parameters.Add("@DayStart", SqlDbType.DateTime2).Value =
-                    dayStart;
+                command.Parameters.Add(
+                    "@DayStart", SqlDbType.DateTime2).Value = dayStart;
 
-                command.Parameters.Add("@DayEnd", SqlDbType.DateTime2).Value =
-                    dayEnd;
+                command.Parameters.Add(
+                    "@DayEnd", SqlDbType.DateTime2).Value = dayEnd;
 
                 if (excludeCurrentAppointment)
                 {
-                    command.Parameters.Add("@AppointmentId", SqlDbType.Int).Value =
+                    command.Parameters.Add(
+                        "@AppointmentId", SqlDbType.Int).Value =
                         _appointmentId;
+
+                    command.Parameters.Add(
+                        "@Requested", SqlDbType.Int).Value =
+                        (int)AppointmentStatus.Requested;
+
+                    command.Parameters.Add(
+                        "@Confirmed", SqlDbType.Int).Value =
+                        (int)AppointmentStatus.Confirmed;
+
+                    command.Parameters.Add(
+                        "@CheckedIn", SqlDbType.Int).Value =
+                        (int)AppointmentStatus.CheckedIn;
+
+                    command.Parameters.Add(
+                        "@InProgress", SqlDbType.Int).Value =
+                        (int)AppointmentStatus.InProgress;
                 }
 
                 using (SqlDataReader reader = command.ExecuteReader())
@@ -571,8 +658,10 @@ namespace ClinicSystem.UI.Forms
                     {
                         destination.Add(new TimeRange
                         {
-                            Start = Convert.ToDateTime(reader["StartTime"]),
-                            End = Convert.ToDateTime(reader["EndTime"])
+                            Start = Convert.ToDateTime(
+                                reader["StartTime"]),
+                            End = Convert.ToDateTime(
+                                reader["EndTime"])
                         });
                     }
                 }
@@ -630,6 +719,10 @@ namespace ClinicSystem.UI.Forms
             _selectedSlot.Kind = ButtonKind.Primary;
         }
 
+        // ---------------------------------------------------------
+        // PATIENT SELECTION
+        // ---------------------------------------------------------
+
         private bool ResolvePatient()
         {
             if (cmbPatient.SelectedItem is LookupItem)
@@ -654,26 +747,53 @@ namespace ClinicSystem.UI.Forms
             return false;
         }
 
+        // ---------------------------------------------------------
+        // RESCHEDULING
+        // ---------------------------------------------------------
+
         private void LoadAppointmentForReschedule()
         {
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
                     const string query = @"
-                        SELECT PatientId, ProviderId, TypeId, StartTime, ReasonForVisit
+                        SELECT
+                            PatientId,
+                            ProviderId,
+                            TypeId,
+                            StartTime,
+                            ReasonForVisit
                         FROM dbo.Appointments
                         WHERE AppointmentId = @AppointmentId
-                          AND StatusId IN (1, 2);";
+                          AND StatusId IN (@Requested, @Confirmed);";
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlCommand command =
+                        new SqlCommand(query, connection))
                     {
-                        command.Parameters.Add("@AppointmentId", SqlDbType.Int).Value =
+                        command.Parameters.Add(
+                            "@AppointmentId", SqlDbType.Int).Value =
                             _appointmentId;
 
-                        using (SqlDataReader reader = command.ExecuteReader())
+                        command.Parameters.Add(
+                            "@Requested", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Requested;
+
+                        command.Parameters.Add(
+                            "@Confirmed", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Confirmed;
+
+                        int patientId;
+                        int providerId;
+                        int typeId;
+                        DateTime start;
+                        string reason;
+
+                        using (SqlDataReader reader =
+                            command.ExecuteReader())
                         {
                             if (!reader.Read())
                             {
@@ -687,54 +807,63 @@ namespace ClinicSystem.UI.Forms
                                 return;
                             }
 
-                            int patientId = Convert.ToInt32(reader["PatientId"]);
-                            int providerId = Convert.ToInt32(reader["ProviderId"]);
-                            int typeId = Convert.ToInt32(reader["TypeId"]);
-                            DateTime start =
+                            patientId =
+                                Convert.ToInt32(reader["PatientId"]);
+
+                            providerId =
+                                Convert.ToInt32(reader["ProviderId"]);
+
+                            typeId =
+                                Convert.ToInt32(reader["TypeId"]);
+
+                            start =
                                 Convert.ToDateTime(reader["StartTime"]);
 
-                            string reason = reader["ReasonForVisit"] == DBNull.Value
-                                ? ""
-                                : Convert.ToString(reader["ReasonForVisit"]);
+                            reason =
+                                reader["ReasonForVisit"] == DBNull.Value
+                                    ? ""
+                                    : Convert.ToString(
+                                        reader["ReasonForVisit"]);
+                        }
 
-                            reader.Close();
+                        SelectLookupItem(cmbPatient, patientId);
+                        SelectLookupItem(cmbProvider, providerId);
+                        SelectLookupItem(cmbType, typeId);
 
-                            SelectLookupItem(cmbPatient, patientId);
-                            SelectLookupItem(cmbProvider, providerId);
-                            SelectLookupItem(cmbType, typeId);
+                        if (start.Date >= dtpDate.MinDate.Date)
+                            dtpDate.Value = start.Date;
 
-                            if (start.Date >= dtpDate.MinDate.Date)
-                                dtpDate.Value = start.Date;
+                        txtReason.Text = reason;
 
-                            txtReason.Text = reason;
+                        UpdateTypeInfo();
+                        BuildSlots();
 
-                            UpdateTypeInfo();
-                            BuildSlots();
+                        foreach (Control control in flpSlots.Controls)
+                        {
+                            ModernButton slot =
+                                control as ModernButton;
 
-                            foreach (Control control in flpSlots.Controls)
+                            if (slot != null &&
+                                slot.Tag is DateTime &&
+                                ((DateTime)slot.Tag).TimeOfDay ==
+                                start.TimeOfDay)
                             {
-                                ModernButton slot = control as ModernButton;
-
-                                if (slot != null &&
-                                    slot.Tag is DateTime &&
-                                    ((DateTime)slot.Tag).TimeOfDay == start.TimeOfDay)
-                                {
-                                    Slot_Click(slot, EventArgs.Empty);
-                                    break;
-                                }
+                                Slot_Click(slot, EventArgs.Empty);
+                                break;
                             }
                         }
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load the appointment for rescheduling.\n\n" +
-                    ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError(
+                    "Unable to load the appointment for rescheduling");
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError(
+                    "loading the appointment for rescheduling");
             }
         }
 
@@ -742,7 +871,8 @@ namespace ClinicSystem.UI.Forms
         {
             for (int i = 0; i < combo.Items.Count; i++)
             {
-                LookupItem item = combo.Items[i] as LookupItem;
+                LookupItem item =
+                    combo.Items[i] as LookupItem;
 
                 if (item != null && item.Id == id)
                 {
@@ -751,6 +881,10 @@ namespace ClinicSystem.UI.Forms
                 }
             }
         }
+
+        // ---------------------------------------------------------
+        // VALIDATION
+        // ---------------------------------------------------------
 
         private bool ValidateSelection()
         {
@@ -813,6 +947,10 @@ namespace ClinicSystem.UI.Forms
             return true;
         }
 
+        // ---------------------------------------------------------
+        // RECHECK SLOT AVAILABILITY
+        // ---------------------------------------------------------
+
         private bool ValidateSlotAgain(
             SqlConnection connection,
             SqlTransaction transaction,
@@ -829,13 +967,13 @@ namespace ClinicSystem.UI.Forms
                   AND DayOfWeek = @DayOfWeek;";
 
             using (SqlCommand command =
-                   new SqlCommand(scheduleQuery, connection, transaction))
+                new SqlCommand(scheduleQuery, connection, transaction))
             {
-                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
-                    providerId;
+                command.Parameters.Add(
+                    "@ProviderId", SqlDbType.Int).Value = providerId;
 
-                command.Parameters.Add("@DayOfWeek", SqlDbType.TinyInt).Value =
-                    dayNumber;
+                command.Parameters.Add(
+                    "@DayOfWeek", SqlDbType.TinyInt).Value = dayNumber;
 
                 using (SqlDataReader reader = command.ExecuteReader())
                 {
@@ -874,16 +1012,16 @@ namespace ClinicSystem.UI.Forms
                   AND EndTime > @StartTime;";
 
             using (SqlCommand command =
-                   new SqlCommand(blockedQuery, connection, transaction))
+                new SqlCommand(blockedQuery, connection, transaction))
             {
-                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
-                    providerId;
+                command.Parameters.Add(
+                    "@ProviderId", SqlDbType.Int).Value = providerId;
 
-                command.Parameters.Add("@StartTime", SqlDbType.DateTime2).Value =
-                    start;
+                command.Parameters.Add(
+                    "@StartTime", SqlDbType.DateTime2).Value = start;
 
-                command.Parameters.Add("@EndTime", SqlDbType.DateTime2).Value =
-                    end;
+                command.Parameters.Add(
+                    "@EndTime", SqlDbType.DateTime2).Value = end;
 
                 if (Convert.ToInt32(command.ExecuteScalar()) > 0)
                     return false;
@@ -893,25 +1031,47 @@ namespace ClinicSystem.UI.Forms
                 SELECT COUNT(*)
                 FROM dbo.Appointments
                 WHERE ProviderId = @ProviderId
-                  AND StatusId IN (1, 2, 3, 4)
+                  AND StatusId IN (
+                      @Requested,
+                      @Confirmed,
+                      @CheckedIn,
+                      @InProgress
+                  )
                   AND StartTime < @EndTime
                   AND EndTime > @StartTime
                   AND AppointmentId <> @AppointmentId;";
 
             using (SqlCommand command =
-                   new SqlCommand(bookedQuery, connection, transaction))
+                new SqlCommand(bookedQuery, connection, transaction))
             {
-                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
-                    providerId;
+                command.Parameters.Add(
+                    "@ProviderId", SqlDbType.Int).Value = providerId;
 
-                command.Parameters.Add("@StartTime", SqlDbType.DateTime2).Value =
-                    start;
+                command.Parameters.Add(
+                    "@StartTime", SqlDbType.DateTime2).Value = start;
 
-                command.Parameters.Add("@EndTime", SqlDbType.DateTime2).Value =
-                    end;
+                command.Parameters.Add(
+                    "@EndTime", SqlDbType.DateTime2).Value = end;
 
-                command.Parameters.Add("@AppointmentId", SqlDbType.Int).Value =
+                command.Parameters.Add(
+                    "@AppointmentId", SqlDbType.Int).Value =
                     _appointmentId;
+
+                command.Parameters.Add(
+                    "@Requested", SqlDbType.Int).Value =
+                    (int)AppointmentStatus.Requested;
+
+                command.Parameters.Add(
+                    "@Confirmed", SqlDbType.Int).Value =
+                    (int)AppointmentStatus.Confirmed;
+
+                command.Parameters.Add(
+                    "@CheckedIn", SqlDbType.Int).Value =
+                    (int)AppointmentStatus.CheckedIn;
+
+                command.Parameters.Add(
+                    "@InProgress", SqlDbType.Int).Value =
+                    (int)AppointmentStatus.InProgress;
 
                 if (Convert.ToInt32(command.ExecuteScalar()) > 0)
                     return false;
@@ -920,17 +1080,57 @@ namespace ClinicSystem.UI.Forms
             return true;
         }
 
+        // ---------------------------------------------------------
+        // SAVE APPOINTMENT
+        // ---------------------------------------------------------
+
         private void SaveAppointment()
         {
             if (!ValidateSelection())
                 return;
 
-            LookupItem patient = (LookupItem)cmbPatient.SelectedItem;
-            LookupItem provider = (LookupItem)cmbProvider.SelectedItem;
-            LookupItem type = (LookupItem)cmbType.SelectedItem;
+            LookupItem patient =
+                (LookupItem)cmbPatient.SelectedItem;
+
+            LookupItem provider =
+                (LookupItem)cmbProvider.SelectedItem;
+
+            LookupItem type =
+                (LookupItem)cmbType.SelectedItem;
 
             DateTime start = (DateTime)_selectedSlot.Tag;
-            DateTime end = start.AddMinutes(GetSelectedDuration());
+
+            int duration;
+
+            try
+            {
+                duration = GetSelectedDuration();
+            }
+            catch (SqlException)
+            {
+                ShowDatabaseError(
+                    "Unable to retrieve the appointment duration");
+                return;
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError(
+                    "retrieving the appointment duration");
+                return;
+            }
+
+            if (duration <= 0)
+            {
+                MessageBox.Show(
+                    "The selected appointment type has an invalid duration.",
+                    "Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
+
+            DateTime end = start.AddMinutes(duration);
 
             if (start <= DateTime.Now)
             {
@@ -946,12 +1146,14 @@ namespace ClinicSystem.UI.Forms
 
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
                     using (SqlTransaction transaction =
-                           connection.BeginTransaction(IsolationLevel.Serializable))
+                        connection.BeginTransaction(
+                            IsolationLevel.Serializable))
                     {
                         try
                         {
@@ -962,33 +1164,48 @@ namespace ClinicSystem.UI.Forms
                                   AND IsActive = 1;";
 
                             using (SqlCommand command =
-                                   new SqlCommand(patientQuery, connection, transaction))
+                                new SqlCommand(
+                                    patientQuery,
+                                    connection,
+                                    transaction))
                             {
-                                command.Parameters.Add("@PatientId", SqlDbType.Int).Value =
+                                command.Parameters.Add(
+                                    "@PatientId", SqlDbType.Int).Value =
                                     patient.Id;
 
-                                if (Convert.ToInt32(command.ExecuteScalar()) == 0)
+                                if (Convert.ToInt32(
+                                    command.ExecuteScalar()) == 0)
+                                {
                                     throw new InvalidOperationException(
                                         "The selected patient is no longer active.");
+                                }
                             }
 
                             const string providerQuery = @"
                                 SELECT COUNT(*)
                                 FROM dbo.Providers p
-                                INNER JOIN dbo.Users u ON p.UserId = u.UserId
+                                INNER JOIN dbo.Users u
+                                    ON p.UserId = u.UserId
                                 WHERE p.ProviderId = @ProviderId
                                   AND p.IsActive = 1
                                   AND u.IsActive = 1;";
 
                             using (SqlCommand command =
-                                   new SqlCommand(providerQuery, connection, transaction))
+                                new SqlCommand(
+                                    providerQuery,
+                                    connection,
+                                    transaction))
                             {
-                                command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
+                                command.Parameters.Add(
+                                    "@ProviderId", SqlDbType.Int).Value =
                                     provider.Id;
 
-                                if (Convert.ToInt32(command.ExecuteScalar()) == 0)
+                                if (Convert.ToInt32(
+                                    command.ExecuteScalar()) == 0)
+                                {
                                     throw new InvalidOperationException(
                                         "The selected provider is no longer active.");
+                                }
                             }
 
                             if (!ValidateSlotAgain(
@@ -1013,10 +1230,16 @@ namespace ClinicSystem.UI.Forms
                                         EndTime = @EndTime,
                                         ReasonForVisit = @Reason
                                     WHERE AppointmentId = @AppointmentId
-                                      AND StatusId IN (1, 2);";
+                                      AND StatusId IN (
+                                          @Requested,
+                                          @Confirmed
+                                      );";
 
                                 using (SqlCommand command =
-                                       new SqlCommand(updateQuery, connection, transaction))
+                                    new SqlCommand(
+                                        updateQuery,
+                                        connection,
+                                        transaction))
                                 {
                                     AddAppointmentParameters(
                                         command,
@@ -1026,12 +1249,23 @@ namespace ClinicSystem.UI.Forms
                                         start,
                                         end);
 
-                                    command.Parameters.Add("@AppointmentId",
-                                        SqlDbType.Int).Value = _appointmentId;
+                                    command.Parameters.Add(
+                                        "@AppointmentId", SqlDbType.Int).Value =
+                                        _appointmentId;
+
+                                    command.Parameters.Add(
+                                        "@Requested", SqlDbType.Int).Value =
+                                        (int)AppointmentStatus.Requested;
+
+                                    command.Parameters.Add(
+                                        "@Confirmed", SqlDbType.Int).Value =
+                                        (int)AppointmentStatus.Confirmed;
 
                                     if (command.ExecuteNonQuery() == 0)
+                                    {
                                         throw new InvalidOperationException(
                                             "The appointment could not be updated. It may no longer be eligible for rescheduling.");
+                                    }
                                 }
                             }
                             else
@@ -1061,7 +1295,10 @@ namespace ClinicSystem.UI.Forms
                                     );";
 
                                 using (SqlCommand command =
-                                       new SqlCommand(insertQuery, connection, transaction))
+                                    new SqlCommand(
+                                        insertQuery,
+                                        connection,
+                                        transaction))
                                 {
                                     AddAppointmentParameters(
                                         command,
@@ -1071,16 +1308,21 @@ namespace ClinicSystem.UI.Forms
                                         start,
                                         end);
 
-                                    command.Parameters.Add("@StatusId", SqlDbType.Int).Value =
-                                        _mode == BookingMode.Request ? 1 : 2;
+                                    command.Parameters.Add(
+                                        "@StatusId", SqlDbType.Int).Value =
+                                        (int)(_mode == BookingMode.Request
+                                            ? AppointmentStatus.Requested
+                                            : AppointmentStatus.Confirmed);
 
                                     SqlParameter createdBy =
                                         command.Parameters.Add(
-                                            "@CreatedByUserId", SqlDbType.Int);
+                                            "@CreatedByUserId",
+                                            SqlDbType.Int);
 
-                                    createdBy.Value = UiSession.UserId > 0
-                                        ? (object)UiSession.UserId
-                                        : DBNull.Value;
+                                    createdBy.Value =
+                                        UiSession.UserId > 0
+                                            ? (object)UiSession.UserId
+                                            : DBNull.Value;
 
                                     command.ExecuteNonQuery();
                                 }
@@ -1090,7 +1332,17 @@ namespace ClinicSystem.UI.Forms
                         }
                         catch
                         {
-                            transaction.Rollback();
+                            // Preserve the original exception if rollback fails.
+                            try
+                            {
+                                transaction.Rollback();
+                            }
+                            catch
+                            {
+                                // The original operation error will be handled
+                                // by the outer exception handler.
+                            }
+
                             throw;
                         }
                     }
@@ -1109,14 +1361,24 @@ namespace ClinicSystem.UI.Forms
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (Exception ex)
+            catch (SqlException)
+            {
+                ShowDatabaseError("Unable to save the appointment");
+                BuildSlots();
+            }
+            catch (InvalidOperationException ex)
             {
                 MessageBox.Show(
-                    "Unable to save the appointment.\n\n" + ex.Message,
-                    "Appointment Error",
+                    ex.Message,
+                    "Appointment",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                    MessageBoxIcon.Warning);
 
+                BuildSlots();
+            }
+            catch (Exception)
+            {
+                ShowUnexpectedError("saving the appointment");
                 BuildSlots();
             }
         }
@@ -1129,26 +1391,31 @@ namespace ClinicSystem.UI.Forms
             DateTime start,
             DateTime end)
         {
-            command.Parameters.Add("@PatientId", SqlDbType.Int).Value =
-                patientId;
+            command.Parameters.Add(
+                "@PatientId", SqlDbType.Int).Value = patientId;
 
-            command.Parameters.Add("@ProviderId", SqlDbType.Int).Value =
-                providerId;
+            command.Parameters.Add(
+                "@ProviderId", SqlDbType.Int).Value = providerId;
 
-            command.Parameters.Add("@TypeId", SqlDbType.Int).Value =
-                typeId;
+            command.Parameters.Add(
+                "@TypeId", SqlDbType.Int).Value = typeId;
 
-            command.Parameters.Add("@StartTime", SqlDbType.DateTime2).Value =
-                start;
+            command.Parameters.Add(
+                "@StartTime", SqlDbType.DateTime2).Value = start;
 
-            command.Parameters.Add("@EndTime", SqlDbType.DateTime2).Value =
-                end;
+            command.Parameters.Add(
+                "@EndTime", SqlDbType.DateTime2).Value = end;
 
-            command.Parameters.Add("@Reason", SqlDbType.NVarChar, 300).Value =
+            command.Parameters.Add(
+                "@Reason", SqlDbType.NVarChar, 300).Value =
                 string.IsNullOrWhiteSpace(txtReason.Text)
                     ? (object)DBNull.Value
                     : txtReason.Text.Trim();
         }
+
+        // ---------------------------------------------------------
+        // BUTTON EVENTS
+        // ---------------------------------------------------------
 
         private void btnCancel_Click(object sender, EventArgs e)
         {

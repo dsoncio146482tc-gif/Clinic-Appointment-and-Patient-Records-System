@@ -1,9 +1,9 @@
 ﻿
 using System;
-using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using System.Security.Cryptography;
+using ClinicSystem.UI.Data;
 
 namespace ClinicSystem.UI
 {
@@ -37,18 +37,8 @@ namespace ClinicSystem.UI
             if (username.Length > 50)
                 return null;
 
-            var setting =
-                ConfigurationManager.ConnectionStrings["ClinicDB"];
-
-            if (setting == null ||
-                string.IsNullOrWhiteSpace(setting.ConnectionString))
-            {
-                throw new InvalidOperationException(
-                    "ClinicDB connection string was not found in App.config.");
-            }
-
             using (SqlConnection connection =
-                new SqlConnection(setting.ConnectionString))
+                DatabaseConnection.GetConnection())
             {
                 connection.Open();
 
@@ -213,7 +203,9 @@ namespace ClinicSystem.UI
             int difference = 0;
 
             for (int i = 0; i < a.Length; i++)
+            {
                 difference |= a[i] ^ b[i];
+            }
 
             return difference == 0;
         }

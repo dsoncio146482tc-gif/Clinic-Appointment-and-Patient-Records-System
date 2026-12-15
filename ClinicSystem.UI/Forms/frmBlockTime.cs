@@ -36,6 +36,7 @@ namespace ClinicSystem.UI.Forms
             DateTime end = dtpEnd.Value;
             string reason = txtReason.Text.Trim();
 
+            // Validate the selected time range.
             if (end <= start)
             {
                 MessageBox.Show(
@@ -43,9 +44,11 @@ namespace ClinicSystem.UI.Forms
                     "Block My Time",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
+            // Validate the reason.
             if (reason.Length > 200)
             {
                 MessageBox.Show(
@@ -53,10 +56,12 @@ namespace ClinicSystem.UI.Forms
                     "Block My Time",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 txtReason.Focus();
                 return;
             }
 
+            // Verify the logged-in user.
             if (UiSession.UserId <= 0 ||
                 UiSession.Role != UserRole.Provider)
             {
@@ -65,6 +70,7 @@ namespace ClinicSystem.UI.Forms
                     "Access Denied",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -77,7 +83,7 @@ namespace ClinicSystem.UI.Forms
 
                     int providerId;
 
-                    // Find the provider profile belonging to this login.
+                    // Find the active provider profile.
                     using (SqlCommand command = new SqlCommand(@"
                         SELECT ProviderId
                         FROM dbo.Providers
@@ -98,13 +104,14 @@ namespace ClinicSystem.UI.Forms
                                 "Provider Not Found",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Warning);
+
                             return;
                         }
 
                         providerId = Convert.ToInt32(result);
                     }
 
-                    // Save the blocked time.
+                    // Save the blocked schedule.
                     using (SqlCommand command = new SqlCommand(@"
                         INSERT INTO dbo.ProviderBlockedTime
                         (
@@ -153,11 +160,20 @@ namespace ClinicSystem.UI.Forms
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Could not save the blocked time.\n\n" + ex.Message,
+                    "Could not save your blocked time because of a database error. " +
+                    "Please check your connection and try again.",
                     "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while saving your blocked time.",
+                    "Application Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }

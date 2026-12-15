@@ -57,7 +57,7 @@ namespace ClinicSystem.UI.Pages
             this.cardGrid.Location = new System.Drawing.Point(0, 246);
             this.cardGrid.Name = "cardGrid";
             this.cardGrid.Padding = new System.Windows.Forms.Padding(16);
-            this.cardGrid.Size = new System.Drawing.Size(1428, 482);
+            this.cardGrid.Size = new System.Drawing.Size(1428, 383);
             this.cardGrid.TabIndex = 0;
             // 
             // dgvReport
@@ -79,7 +79,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvReport.ReadOnly = true;
             this.dgvReport.RowHeadersWidth = 51;
             this.dgvReport.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvReport.Size = new System.Drawing.Size(1396, 414);
+            this.dgvReport.Size = new System.Drawing.Size(1396, 315);
             this.dgvReport.TabIndex = 5;
             // 
             // colDate
@@ -335,7 +335,7 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.cardToolbar);
             this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucReports";
-            this.Size = new System.Drawing.Size(1428, 728);
+            this.Size = new System.Drawing.Size(1428, 629);
             this.cardGrid.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvReport)).EndInit();
             this.tlpStats.ResumeLayout(false);

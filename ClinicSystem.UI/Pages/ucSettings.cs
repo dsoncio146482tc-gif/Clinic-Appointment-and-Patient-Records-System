@@ -29,6 +29,43 @@ namespace ClinicSystem.UI.Pages
         }
 
         // ---------------------------------------------------------
+        // ERROR HANDLING
+        // ---------------------------------------------------------
+
+        private void ShowDatabaseError(string action)
+        {
+            MessageBox.Show(
+                action + "\n\nPlease check the database connection and try again.",
+                "Settings Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowApplicationError(string action)
+        {
+            MessageBox.Show(
+                action + "\n\nAn unexpected application error occurred.",
+                "Settings Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void SafeRollback(SqlTransaction transaction)
+        {
+            if (transaction == null)
+                return;
+
+            try
+            {
+                transaction.Rollback();
+            }
+            catch
+            {
+                // Preserve the original error if rollback also fails.
+            }
+        }
+
+        // ---------------------------------------------------------
         // GRID CONFIGURATION
         // ---------------------------------------------------------
 
@@ -110,13 +147,13 @@ namespace ClinicSystem.UI.Pages
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load clinic settings.\n\n" + ex.Message,
-                    "Settings Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError("Unable to load clinic settings.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError("Unable to load clinic settings.");
             }
         }
 
@@ -200,13 +237,13 @@ namespace ClinicSystem.UI.Pages
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load appointment types.\n\n" + ex.Message,
-                    "Settings Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError("Unable to load appointment types.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError("Unable to load appointment types.");
             }
         }
 
@@ -318,13 +355,13 @@ namespace ClinicSystem.UI.Pages
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to delete appointment type.\n\n" + ex.Message,
-                    "Settings Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError("Unable to delete appointment type. It may be in use by existing appointments.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError("Unable to delete appointment type.");
             }
         }
 
@@ -519,7 +556,7 @@ namespace ClinicSystem.UI.Pages
                 txtReceiptFooter.Text.Trim().Length > 1000)
             {
                 MessageBox.Show(
-                    "One or more settings exceed the database's 1000-character limit.",
+                    "One or more settings exceed the database's character limit.",
                     "Settings",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -587,7 +624,7 @@ namespace ClinicSystem.UI.Pages
                         }
                         catch
                         {
-                            transaction.Rollback();
+                            SafeRollback(transaction);
                             throw;
                         }
                     }
@@ -601,13 +638,13 @@ namespace ClinicSystem.UI.Pages
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to save settings.\n\n" + ex.Message,
-                    "Settings Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError("Unable to save clinic settings and appointment types. Check for duplicate appointment type names or database constraints.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError("Unable to save clinic settings and appointment types.");
             }
         }
     }

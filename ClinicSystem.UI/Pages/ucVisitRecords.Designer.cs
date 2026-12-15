@@ -50,7 +50,6 @@ namespace ClinicSystem.UI.Pages
             this.btnRemoveRx = new ClinicSystem.UI.Controls.ModernButton();
             this.btnSaveDraft = new ClinicSystem.UI.Controls.ModernButton();
             this.btnComplete = new ClinicSystem.UI.Controls.ModernButton();
-            this.btnAddendum = new ClinicSystem.UI.Controls.ModernButton();
             this.pnlGapV = new System.Windows.Forms.Panel();
             this.cardList = new ClinicSystem.UI.Controls.RoundedPanel();
             this.dgvVisits = new System.Windows.Forms.DataGridView();
@@ -84,12 +83,11 @@ namespace ClinicSystem.UI.Pages
             this.cardNote.Controls.Add(this.pnlRx);
             this.cardNote.Controls.Add(this.btnSaveDraft);
             this.cardNote.Controls.Add(this.btnComplete);
-            this.cardNote.Controls.Add(this.btnAddendum);
             this.cardNote.Dock = System.Windows.Forms.DockStyle.Fill;
             this.cardNote.Location = new System.Drawing.Point(336, 0);
             this.cardNote.Name = "cardNote";
             this.cardNote.Padding = new System.Windows.Forms.Padding(16);
-            this.cardNote.Size = new System.Drawing.Size(1092, 728);
+            this.cardNote.Size = new System.Drawing.Size(1092, 629);
             this.cardNote.TabIndex = 0;
             // 
             // lblNoteTitle
@@ -186,7 +184,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlNote.Controls.Add(this.txtPlan);
             this.pnlNote.Location = new System.Drawing.Point(16, 132);
             this.pnlNote.Name = "pnlNote";
-            this.pnlNote.Size = new System.Drawing.Size(1060, 518);
+            this.pnlNote.Size = new System.Drawing.Size(1060, 419);
             this.pnlNote.TabIndex = 12;
             // 
             // lblComplaint
@@ -263,7 +261,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlDiag.Controls.Add(this.btnRemoveDiagnosis);
             this.pnlDiag.Location = new System.Drawing.Point(16, 132);
             this.pnlDiag.Name = "pnlDiag";
-            this.pnlDiag.Size = new System.Drawing.Size(1060, 518);
+            this.pnlDiag.Size = new System.Drawing.Size(1060, 419);
             this.pnlDiag.TabIndex = 13;
             // 
             // dgvDiagnoses
@@ -284,7 +282,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvDiagnoses.ReadOnly = true;
             this.dgvDiagnoses.RowHeadersWidth = 51;
             this.dgvDiagnoses.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvDiagnoses.Size = new System.Drawing.Size(1060, 438);
+            this.dgvDiagnoses.Size = new System.Drawing.Size(1060, 339);
             this.dgvDiagnoses.TabIndex = 24;
             // 
             // colDiagnosis
@@ -297,7 +295,7 @@ namespace ClinicSystem.UI.Pages
             // txtNewDiagnosis
             // 
             this.txtNewDiagnosis.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.txtNewDiagnosis.Location = new System.Drawing.Point(0, 452);
+            this.txtNewDiagnosis.Location = new System.Drawing.Point(0, 353);
             this.txtNewDiagnosis.Name = "txtNewDiagnosis";
             this.txtNewDiagnosis.Size = new System.Drawing.Size(390, 30);
             this.txtNewDiagnosis.TabIndex = 25;
@@ -309,7 +307,7 @@ namespace ClinicSystem.UI.Pages
             this.btnAddDiagnosis.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAddDiagnosis.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnAddDiagnosis.Kind = ClinicSystem.UI.Controls.ButtonKind.Secondary;
-            this.btnAddDiagnosis.Location = new System.Drawing.Point(400, 448);
+            this.btnAddDiagnosis.Location = new System.Drawing.Point(400, 349);
             this.btnAddDiagnosis.Name = "btnAddDiagnosis";
             this.btnAddDiagnosis.Size = new System.Drawing.Size(70, 32);
             this.btnAddDiagnosis.TabIndex = 26;
@@ -324,7 +322,7 @@ namespace ClinicSystem.UI.Pages
             this.btnRemoveDiagnosis.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRemoveDiagnosis.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnRemoveDiagnosis.Kind = ClinicSystem.UI.Controls.ButtonKind.Secondary;
-            this.btnRemoveDiagnosis.Location = new System.Drawing.Point(478, 448);
+            this.btnRemoveDiagnosis.Location = new System.Drawing.Point(478, 349);
             this.btnRemoveDiagnosis.Name = "btnRemoveDiagnosis";
             this.btnRemoveDiagnosis.Size = new System.Drawing.Size(90, 32);
             this.btnRemoveDiagnosis.TabIndex = 27;
@@ -343,7 +341,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlRx.Controls.Add(this.btnRemoveRx);
             this.pnlRx.Location = new System.Drawing.Point(16, 132);
             this.pnlRx.Name = "pnlRx";
-            this.pnlRx.Size = new System.Drawing.Size(1060, 518);
+            this.pnlRx.Size = new System.Drawing.Size(1060, 419);
             this.pnlRx.TabIndex = 14;
             // 
             // dgvRx
@@ -368,7 +366,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvRx.ReadOnly = true;
             this.dgvRx.RowHeadersWidth = 51;
             this.dgvRx.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvRx.Size = new System.Drawing.Size(1060, 404);
+            this.dgvRx.Size = new System.Drawing.Size(1060, 305);
             this.dgvRx.TabIndex = 28;
             // 
             // colMed
@@ -415,7 +413,7 @@ namespace ClinicSystem.UI.Pages
             // 
             this.lblRxHint.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.lblRxHint.AutoSize = true;
-            this.lblRxHint.Location = new System.Drawing.Point(0, 416);
+            this.lblRxHint.Location = new System.Drawing.Point(0, 317);
             this.lblRxHint.Name = "lblRxHint";
             this.lblRxHint.Size = new System.Drawing.Size(449, 23);
             this.lblRxHint.TabIndex = 29;
@@ -429,7 +427,7 @@ namespace ClinicSystem.UI.Pages
             this.btnAddRx.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAddRx.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnAddRx.Kind = ClinicSystem.UI.Controls.ButtonKind.Secondary;
-            this.btnAddRx.Location = new System.Drawing.Point(0, 446);
+            this.btnAddRx.Location = new System.Drawing.Point(0, 347);
             this.btnAddRx.Name = "btnAddRx";
             this.btnAddRx.Size = new System.Drawing.Size(150, 32);
             this.btnAddRx.TabIndex = 30;
@@ -444,7 +442,7 @@ namespace ClinicSystem.UI.Pages
             this.btnRemoveRx.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRemoveRx.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnRemoveRx.Kind = ClinicSystem.UI.Controls.ButtonKind.Secondary;
-            this.btnRemoveRx.Location = new System.Drawing.Point(160, 446);
+            this.btnRemoveRx.Location = new System.Drawing.Point(160, 347);
             this.btnRemoveRx.Name = "btnRemoveRx";
             this.btnRemoveRx.Size = new System.Drawing.Size(110, 32);
             this.btnRemoveRx.TabIndex = 31;
@@ -459,7 +457,7 @@ namespace ClinicSystem.UI.Pages
             this.btnSaveDraft.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSaveDraft.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
             this.btnSaveDraft.Kind = ClinicSystem.UI.Controls.ButtonKind.Secondary;
-            this.btnSaveDraft.Location = new System.Drawing.Point(16, 662);
+            this.btnSaveDraft.Location = new System.Drawing.Point(16, 563);
             this.btnSaveDraft.Name = "btnSaveDraft";
             this.btnSaveDraft.Size = new System.Drawing.Size(110, 38);
             this.btnSaveDraft.TabIndex = 15;
@@ -473,7 +471,7 @@ namespace ClinicSystem.UI.Pages
             this.btnComplete.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnComplete.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnComplete.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
-            this.btnComplete.Location = new System.Drawing.Point(134, 662);
+            this.btnComplete.Location = new System.Drawing.Point(134, 563);
             this.btnComplete.Name = "btnComplete";
             this.btnComplete.Size = new System.Drawing.Size(140, 38);
             this.btnComplete.TabIndex = 16;
@@ -481,27 +479,12 @@ namespace ClinicSystem.UI.Pages
             this.btnComplete.UseVisualStyleBackColor = false;
             this.btnComplete.Click += new System.EventHandler(this.btnComplete_Click);
             // 
-            // btnAddendum
-            // 
-            this.btnAddendum.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.btnAddendum.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnAddendum.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnAddendum.Font = new System.Drawing.Font("Segoe UI Semibold", 10F);
-            this.btnAddendum.Kind = ClinicSystem.UI.Controls.ButtonKind.Ghost;
-            this.btnAddendum.Location = new System.Drawing.Point(282, 662);
-            this.btnAddendum.Name = "btnAddendum";
-            this.btnAddendum.Size = new System.Drawing.Size(130, 38);
-            this.btnAddendum.TabIndex = 17;
-            this.btnAddendum.Text = "Add Addendum";
-            this.btnAddendum.UseVisualStyleBackColor = false;
-            this.btnAddendum.Click += new System.EventHandler(this.btnAddendum_Click);
-            // 
             // pnlGapV
             // 
             this.pnlGapV.Dock = System.Windows.Forms.DockStyle.Left;
             this.pnlGapV.Location = new System.Drawing.Point(320, 0);
             this.pnlGapV.Name = "pnlGapV";
-            this.pnlGapV.Size = new System.Drawing.Size(16, 728);
+            this.pnlGapV.Size = new System.Drawing.Size(16, 629);
             this.pnlGapV.TabIndex = 1;
             // 
             // cardList
@@ -514,7 +497,7 @@ namespace ClinicSystem.UI.Pages
             this.cardList.Location = new System.Drawing.Point(0, 0);
             this.cardList.Name = "cardList";
             this.cardList.Padding = new System.Windows.Forms.Padding(16);
-            this.cardList.Size = new System.Drawing.Size(320, 728);
+            this.cardList.Size = new System.Drawing.Size(320, 629);
             this.cardList.TabIndex = 2;
             // 
             // dgvVisits
@@ -535,7 +518,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvVisits.ReadOnly = true;
             this.dgvVisits.RowHeadersWidth = 51;
             this.dgvVisits.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvVisits.Size = new System.Drawing.Size(288, 660);
+            this.dgvVisits.Size = new System.Drawing.Size(288, 561);
             this.dgvVisits.TabIndex = 3;
             // 
             // colDate
@@ -579,7 +562,7 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.cardList);
             this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucVisitRecords";
-            this.Size = new System.Drawing.Size(1428, 728);
+            this.Size = new System.Drawing.Size(1428, 629);
             this.cardNote.ResumeLayout(false);
             this.cardNote.PerformLayout();
             this.pnlNote.ResumeLayout(false);
@@ -618,7 +601,6 @@ namespace ClinicSystem.UI.Pages
         private System.Windows.Forms.Panel pnlRx;
         private ClinicSystem.UI.Controls.ModernButton btnSaveDraft;
         private ClinicSystem.UI.Controls.ModernButton btnComplete;
-        private ClinicSystem.UI.Controls.ModernButton btnAddendum;
         private System.Windows.Forms.Label lblComplaint;
         private System.Windows.Forms.TextBox txtComplaint;
         private System.Windows.Forms.Label lblObservations;

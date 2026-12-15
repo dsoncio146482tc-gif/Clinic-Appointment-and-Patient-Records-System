@@ -1,5 +1,6 @@
 
 using System;
+using System.Data;
 using System.Data.SqlClient;
 using System.Windows.Forms;
 using ClinicSystem.UI.Data;
@@ -7,7 +8,9 @@ using ClinicSystem.UI.Theme;
 
 namespace ClinicSystem.UI.Forms
 {
-    /// <summary>Cancel an appointment and save the reason to the database.</summary>
+    /// <summary>
+    /// Cancel an appointment and save the reason to the database.
+    /// </summary>
     public partial class frmCancelAppointment : Form
     {
         private readonly int _appointmentId;
@@ -63,26 +66,59 @@ namespace ClinicSystem.UI.Forms
                     "Cancel Appointment",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
-                    string query = @"
+                    const string query = @"
                         UPDATE dbo.Appointments
-                        SET StatusId = 6,
+                        SET StatusId = @Cancelled,
                             CancellationReason = @Reason
                         WHERE AppointmentId = @AppointmentId
-                          AND StatusId IN (1, 2, 3, 4);";
+                          AND StatusId IN (
+                              @Requested,
+                              @Confirmed,
+                              @CheckedIn,
+                              @InProgress
+                          );";
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlCommand command =
+                        new SqlCommand(query, connection))
                     {
-                        command.Parameters.AddWithValue("@AppointmentId", _appointmentId);
-                        command.Parameters.AddWithValue("@Reason", Reason);
+                        command.Parameters.Add(
+                            "@AppointmentId", SqlDbType.Int).Value =
+                            _appointmentId;
+
+                        command.Parameters.Add(
+                            "@Reason", SqlDbType.NVarChar, 500).Value =
+                            Reason;
+
+                        command.Parameters.Add(
+                            "@Cancelled", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Cancelled;
+
+                        command.Parameters.Add(
+                            "@Requested", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Requested;
+
+                        command.Parameters.Add(
+                            "@Confirmed", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Confirmed;
+
+                        command.Parameters.Add(
+                            "@CheckedIn", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.CheckedIn;
+
+                        command.Parameters.Add(
+                            "@InProgress", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.InProgress;
 
                         int affected = command.ExecuteNonQuery();
 
@@ -93,6 +129,7 @@ namespace ClinicSystem.UI.Forms
                                 "Cancel Appointment",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Warning);
+
                             return;
                         }
                     }
@@ -107,11 +144,19 @@ namespace ClinicSystem.UI.Forms
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Failed to cancel appointment:\n" + ex.Message,
+                    "Unable to cancel the appointment because of a database error. Please check your connection and try again.",
                     "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while cancelling the appointment. Please try again.",
+                    "Application Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }

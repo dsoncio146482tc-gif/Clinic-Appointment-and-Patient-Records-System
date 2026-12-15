@@ -56,7 +56,6 @@ namespace ClinicSystem.UI.Forms
                     return;
                 }
 
-                // Assign the ID after successful validation.
                 _userId = parsedUserId;
 
                 lblTitle.Text = "Edit User";
@@ -88,10 +87,15 @@ namespace ClinicSystem.UI.Forms
             else
             {
                 lblTitle.Text = "Add User";
+
                 lblNote.Text =
                     "Passwords are stored as salted PBKDF2-SHA256 hashes.";
             }
         }
+
+        // ---------------------------------------------------------
+        // NAME HANDLING
+        // ---------------------------------------------------------
 
         private static void SplitName(
             string fullName,
@@ -114,6 +118,10 @@ namespace ClinicSystem.UI.Forms
             }
         }
 
+        // ---------------------------------------------------------
+        // LOAD PROVIDER STATUS
+        // ---------------------------------------------------------
+
         private void LoadProviderStatus()
         {
             try
@@ -126,8 +134,9 @@ namespace ClinicSystem.UI.Forms
                       WHERE UserId = @UserId;",
                     connection))
                 {
-                    command.Parameters.Add("@UserId", SqlDbType.Int)
-                        .Value = _userId;
+                    command.Parameters.Add(
+                        "@UserId",
+                        SqlDbType.Int).Value = _userId;
 
                     connection.Open();
 
@@ -138,41 +147,64 @@ namespace ClinicSystem.UI.Forms
                 if (_isProvider)
                 {
                     cmbRole.Enabled = false;
+
                     lblRoleHint.Text =
                         "Provider role is managed through the Providers page.";
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Could not check the provider profile.\n\n" + ex.Message,
-                    "Database error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
-
-                Load += (s, e) => Close();
+                ShowProviderLoadError(
+                    "The database could not be accessed while checking the provider profile.");
+            }
+            catch (Exception)
+            {
+                ShowProviderLoadError(
+                    "An unexpected error occurred while checking the provider profile.");
             }
         }
+
+        private void ShowProviderLoadError(string message)
+        {
+            MessageBox.Show(
+                message,
+                "Provider Profile Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+
+            Load += (s, e) => Close();
+        }
+
+        // ---------------------------------------------------------
+        // ROLE HANDLING
+        // ---------------------------------------------------------
 
         private static int GetRoleId(string roleName)
         {
             if (string.Equals(
-                roleName, "Administrator",
+                roleName,
+                "Administrator",
                 StringComparison.OrdinalIgnoreCase))
                 return 1;
 
             if (string.Equals(
-                roleName, "Receptionist",
+                roleName,
+                "Receptionist",
                 StringComparison.OrdinalIgnoreCase))
                 return 2;
 
             if (string.Equals(
-                roleName, "Provider",
+                roleName,
+                "Provider",
                 StringComparison.OrdinalIgnoreCase))
                 return 3;
 
             return 0;
         }
+
+        // ---------------------------------------------------------
+        // PASSWORD HASHING
+        // ---------------------------------------------------------
 
         private static string HashPassword(string password)
         {
@@ -202,17 +234,45 @@ namespace ClinicSystem.UI.Forms
                    Convert.ToBase64String(hash);
         }
 
+        // ---------------------------------------------------------
+        // SAFE TRANSACTION ROLLBACK
+        // ---------------------------------------------------------
+
+        private static void SafeRollback(SqlTransaction transaction)
+        {
+            if (transaction == null)
+                return;
+
+            try
+            {
+                transaction.Rollback();
+            }
+            catch
+            {
+                // Preserve the original exception.
+            }
+        }
+
+        // ---------------------------------------------------------
+        // CANCEL
+        // ---------------------------------------------------------
+
         private void btnCancel_Click(object sender, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
+        // ---------------------------------------------------------
+        // SAVE VALIDATION
+        // ---------------------------------------------------------
+
         private void btnSave_Click(object sender, EventArgs e)
         {
             string firstName = txtFirstName.Text.Trim();
             string lastName = txtLastName.Text.Trim();
             string username = txtUsername.Text.Trim();
+
             string password = txtPassword.Text;
             string confirmPassword = txtConfirm.Text;
 
@@ -223,6 +283,7 @@ namespace ClinicSystem.UI.Forms
                     "Missing information",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -233,6 +294,7 @@ namespace ClinicSystem.UI.Forms
                     "Invalid name",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -243,6 +305,7 @@ namespace ClinicSystem.UI.Forms
                     "Missing information",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -253,6 +316,7 @@ namespace ClinicSystem.UI.Forms
                     "Invalid username",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -265,6 +329,7 @@ namespace ClinicSystem.UI.Forms
                     "Invalid role",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -276,6 +341,7 @@ namespace ClinicSystem.UI.Forms
                     "Provider account",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
+
                 return;
             }
 
@@ -286,6 +352,7 @@ namespace ClinicSystem.UI.Forms
                     "Role cannot be changed",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -296,6 +363,7 @@ namespace ClinicSystem.UI.Forms
                     "Missing password",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -306,6 +374,7 @@ namespace ClinicSystem.UI.Forms
                     "Password",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -316,6 +385,7 @@ namespace ClinicSystem.UI.Forms
                     "Missing confirmation",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
@@ -325,6 +395,10 @@ namespace ClinicSystem.UI.Forms
                 roleId,
                 password);
         }
+
+        // ---------------------------------------------------------
+        // SAVE USER
+        // ---------------------------------------------------------
 
         private void SaveUser(
             string fullName,
@@ -362,28 +436,26 @@ namespace ClinicSystem.UI.Forms
                                 {
                                     command.Parameters.Add(
                                         "@Username",
-                                        SqlDbType.VarChar, 50)
-                                        .Value = username;
+                                        SqlDbType.VarChar,
+                                        50).Value = username;
 
                                     command.Parameters.Add(
                                         "@PasswordHash",
-                                        SqlDbType.VarChar, 256)
-                                        .Value = passwordHash;
+                                        SqlDbType.VarChar,
+                                        256).Value = passwordHash;
 
                                     command.Parameters.Add(
                                         "@FullName",
-                                        SqlDbType.NVarChar, 100)
-                                        .Value = fullName;
+                                        SqlDbType.NVarChar,
+                                        100).Value = fullName;
 
                                     command.Parameters.Add(
                                         "@RoleId",
-                                        SqlDbType.Int)
-                                        .Value = roleId;
+                                        SqlDbType.Int).Value = roleId;
 
                                     command.Parameters.Add(
                                         "@IsActive",
-                                        SqlDbType.Bit)
-                                        .Value = chkActive.Checked;
+                                        SqlDbType.Bit).Value = chkActive.Checked;
 
                                     command.ExecuteNonQuery();
                                 }
@@ -422,40 +494,37 @@ namespace ClinicSystem.UI.Forms
                                 {
                                     command.Parameters.Add(
                                         "@Username",
-                                        SqlDbType.VarChar, 50)
-                                        .Value = username;
+                                        SqlDbType.VarChar,
+                                        50).Value = username;
 
                                     command.Parameters.Add(
                                         "@FullName",
-                                        SqlDbType.NVarChar, 100)
-                                        .Value = fullName;
+                                        SqlDbType.NVarChar,
+                                        100).Value = fullName;
 
                                     command.Parameters.Add(
                                         "@RoleId",
-                                        SqlDbType.Int)
-                                        .Value = roleId;
+                                        SqlDbType.Int).Value = roleId;
 
                                     command.Parameters.Add(
                                         "@IsActive",
-                                        SqlDbType.Bit)
-                                        .Value = chkActive.Checked;
+                                        SqlDbType.Bit).Value = chkActive.Checked;
 
                                     command.Parameters.Add(
                                         "@UserId",
-                                        SqlDbType.Int)
-                                        .Value = _userId;
+                                        SqlDbType.Int).Value = _userId;
 
                                     if (password.Length > 0)
                                     {
                                         command.Parameters.Add(
                                             "@PasswordHash",
-                                            SqlDbType.VarChar, 256)
-                                            .Value = HashPassword(password);
+                                            SqlDbType.VarChar,
+                                            256).Value = HashPassword(password);
                                     }
 
                                     if (command.ExecuteNonQuery() == 0)
                                     {
-                                        throw new Exception(
+                                        throw new InvalidOperationException(
                                             "The user record could not be found.");
                                     }
                                 }
@@ -472,13 +541,11 @@ namespace ClinicSystem.UI.Forms
                                     {
                                         command.Parameters.Add(
                                             "@IsActive",
-                                            SqlDbType.Bit)
-                                            .Value = chkActive.Checked;
+                                            SqlDbType.Bit).Value = chkActive.Checked;
 
                                         command.Parameters.Add(
                                             "@UserId",
-                                            SqlDbType.Int)
-                                            .Value = _userId;
+                                            SqlDbType.Int).Value = _userId;
 
                                         command.ExecuteNonQuery();
                                     }
@@ -489,7 +556,7 @@ namespace ClinicSystem.UI.Forms
                         }
                         catch
                         {
-                            transaction.Rollback();
+                            SafeRollback(transaction);
                             throw;
                         }
                     }
@@ -519,17 +586,19 @@ namespace ClinicSystem.UI.Forms
                 else
                 {
                     MessageBox.Show(
-                        "Could not save the user account.\n\n" + ex.Message,
-                        "Database error",
+                        "Could not save the user account because of a database error. " +
+                        "Please check the database connection and try again.",
+                        "Database Error",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 MessageBox.Show(
-                    "Could not save the user account.\n\n" + ex.Message,
-                    "Save error",
+                    "An unexpected error occurred while saving the user account. " +
+                    "Please try again.",
+                    "Save Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }

@@ -53,7 +53,7 @@ namespace ClinicSystem.UI.Pages
             this.cardGrid.Location = new System.Drawing.Point(0, 88);
             this.cardGrid.Name = "cardGrid";
             this.cardGrid.Padding = new System.Windows.Forms.Padding(16);
-            this.cardGrid.Size = new System.Drawing.Size(1428, 640);
+            this.cardGrid.Size = new System.Drawing.Size(1428, 541);
             this.cardGrid.TabIndex = 0;
             // 
             // dgvAppointments
@@ -78,7 +78,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvAppointments.ReadOnly = true;
             this.dgvAppointments.RowHeadersWidth = 51;
             this.dgvAppointments.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvAppointments.Size = new System.Drawing.Size(1396, 556);
+            this.dgvAppointments.Size = new System.Drawing.Size(1396, 457);
             this.dgvAppointments.TabIndex = 1;
             // 
             // colDate
@@ -144,7 +144,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlActions.Controls.Add(this.btnCancelAppt);
             this.pnlActions.Controls.Add(this.lblCount);
             this.pnlActions.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlActions.Location = new System.Drawing.Point(16, 572);
+            this.pnlActions.Location = new System.Drawing.Point(16, 473);
             this.pnlActions.Name = "pnlActions";
             this.pnlActions.Size = new System.Drawing.Size(1396, 52);
             this.pnlActions.TabIndex = 2;
@@ -287,7 +287,7 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.cardToolbar);
             this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucAppointments";
-            this.Size = new System.Drawing.Size(1428, 728);
+            this.Size = new System.Drawing.Size(1428, 629);
             this.cardGrid.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvAppointments)).EndInit();
             this.pnlActions.ResumeLayout(false);

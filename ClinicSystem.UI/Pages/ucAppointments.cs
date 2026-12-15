@@ -44,23 +44,30 @@ namespace ClinicSystem.UI.Pages
             ThemeHelper.EnableStatusColors(dgvAppointments, "colStatus");
         }
 
+        // ---------------------------------------------------------
+        // LOAD PROVIDERS
+        // ---------------------------------------------------------
+
         private void LoadProviders()
         {
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
                     const string query = @"
                         SELECT u.FullName
                         FROM dbo.Providers p
-                        INNER JOIN dbo.Users u ON p.UserId = u.UserId
+                        INNER JOIN dbo.Users u
+                            ON p.UserId = u.UserId
                         WHERE p.IsActive = 1
                           AND u.IsActive = 1
                         ORDER BY u.FullName;";
 
-                    using (SqlCommand command = new SqlCommand(query, connection))
+                    using (SqlCommand command =
+                        new SqlCommand(query, connection))
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
                         while (reader.Read())
@@ -73,21 +80,28 @@ namespace ClinicSystem.UI.Pages
 
                 cmbProvider.SelectedIndex = 0;
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load providers.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError(
+                    "Unable to load providers because the database could not be accessed.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "An unexpected error occurred while loading providers.");
             }
         }
+
+        // ---------------------------------------------------------
+        // LOAD APPOINTMENTS
+        // ---------------------------------------------------------
 
         private void LoadAppointments()
         {
             try
             {
-                using (SqlConnection connection = DatabaseConnection.GetConnection())
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
@@ -120,24 +134,32 @@ namespace ClinicSystem.UI.Pages
                         ORDER BY a.StartTime DESC;";
 
                     using (SqlDataAdapter adapter =
-                           new SqlDataAdapter(query, connection))
+                        new SqlDataAdapter(query, connection))
                     {
-                        appointmentsTable = new DataTable();
-                        adapter.Fill(appointmentsTable);
+                        DataTable newTable = new DataTable();
+                        adapter.Fill(newTable);
+
+                        appointmentsTable = newTable;
                     }
                 }
 
                 ApplyFilters();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to load appointments.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError(
+                    "Unable to load appointments because the database could not be accessed.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "An unexpected error occurred while loading appointments.");
             }
         }
+
+        // ---------------------------------------------------------
+        // FILTER APPOINTMENTS
+        // ---------------------------------------------------------
 
         private void ApplyFilters()
         {
@@ -146,7 +168,8 @@ namespace ClinicSystem.UI.Pages
 
             dgvAppointments.Rows.Clear();
 
-            string search = txtSearch.Text.Trim().ToLowerInvariant();
+            string search =
+                txtSearch.Text.Trim().ToLowerInvariant();
 
             string provider = cmbProvider.SelectedIndex > 0
                 ? cmbProvider.Text
@@ -180,10 +203,12 @@ namespace ClinicSystem.UI.Pages
                     continue;
                 }
 
-                if (provider.Length > 0 && providerName != provider)
+                if (provider.Length > 0 &&
+                    providerName != provider)
                     continue;
 
-                if (status.Length > 0 && statusName != status)
+                if (status.Length > 0 &&
+                    statusName != status)
                     continue;
 
                 DateTime start =
@@ -209,6 +234,10 @@ namespace ClinicSystem.UI.Pages
 
             lblCount.Text = shown + " appointment(s)";
         }
+
+        // ---------------------------------------------------------
+        // SELECTION HELPERS
+        // ---------------------------------------------------------
 
         private DataGridViewRow NeedSelection(string title)
         {
@@ -238,8 +267,13 @@ namespace ClinicSystem.UI.Pages
 
         private string GetSelectedStatus(DataGridViewRow row)
         {
-            return Convert.ToString(row.Cells["colStatus"].Value);
+            return Convert.ToString(
+                row.Cells["colStatus"].Value);
         }
+
+        // ---------------------------------------------------------
+        // NEW APPOINTMENT
+        // ---------------------------------------------------------
 
         private void btnNew_Click(object sender, EventArgs e)
         {
@@ -251,9 +285,14 @@ namespace ClinicSystem.UI.Pages
             }
         }
 
+        // ---------------------------------------------------------
+        // CONFIRM APPOINTMENT
+        // ---------------------------------------------------------
+
         private void btnConfirm_Click(object sender, EventArgs e)
         {
-            DataGridViewRow row = NeedSelection("Confirm Request");
+            DataGridViewRow row =
+                NeedSelection("Confirm Request");
 
             if (row == null)
                 return;
@@ -269,27 +308,49 @@ namespace ClinicSystem.UI.Pages
                 return;
             }
 
-            int appointmentId = GetSelectedAppointmentId(row);
+            int appointmentId =
+                GetSelectedAppointmentId(row);
+
+            if (appointmentId <= 0)
+            {
+                MessageBox.Show(
+                    "The selected appointment ID is invalid. Please refresh the page.",
+                    "Invalid Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
 
             try
             {
                 using (SqlConnection connection =
-                       DatabaseConnection.GetConnection())
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
                     const string query = @"
                         UPDATE dbo.Appointments
-                        SET StatusId = 2
+                        SET StatusId = @Confirmed
                         WHERE AppointmentId = @AppointmentId
-                          AND StatusId = 1;";
+                          AND StatusId = @Requested;";
 
                     using (SqlCommand command =
-                           new SqlCommand(query, connection))
+                        new SqlCommand(query, connection))
                     {
                         command.Parameters.Add(
-                            "@AppointmentId", SqlDbType.Int).Value =
-                            appointmentId;
+                            "@Confirmed",
+                            SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Confirmed;
+
+                        command.Parameters.Add(
+                            "@Requested",
+                            SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Requested;
+
+                        command.Parameters.Add(
+                            "@AppointmentId",
+                            SqlDbType.Int).Value = appointmentId;
 
                         if (command.ExecuteNonQuery() == 0)
                         {
@@ -313,26 +374,34 @@ namespace ClinicSystem.UI.Pages
 
                 LoadAppointments();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Unable to confirm appointment.\n\n" + ex.Message,
-                    "Database Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError(
+                    "Unable to confirm the appointment because of a database error.");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "An unexpected error occurred while confirming the appointment.");
             }
         }
 
+        // ---------------------------------------------------------
+        // RESCHEDULE APPOINTMENT
+        // ---------------------------------------------------------
+
         private void btnReschedule_Click(object sender, EventArgs e)
         {
-            DataGridViewRow row = NeedSelection("Reschedule");
+            DataGridViewRow row =
+                NeedSelection("Reschedule");
 
             if (row == null)
                 return;
 
             string status = GetSelectedStatus(row);
 
-            if (status != "Requested" && status != "Confirmed")
+            if (status != "Requested" &&
+                status != "Confirmed")
             {
                 MessageBox.Show(
                     "An appointment with the status \"" + status +
@@ -344,7 +413,19 @@ namespace ClinicSystem.UI.Pages
                 return;
             }
 
-            int appointmentId = GetSelectedAppointmentId(row);
+            int appointmentId =
+                GetSelectedAppointmentId(row);
+
+            if (appointmentId <= 0)
+            {
+                MessageBox.Show(
+                    "The selected appointment ID is invalid.",
+                    "Reschedule",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
 
             using (var form = new frmBookAppointment(
                 BookingMode.Reschedule,
@@ -362,9 +443,14 @@ namespace ClinicSystem.UI.Pages
             }
         }
 
+        // ---------------------------------------------------------
+        // CANCEL APPOINTMENT
+        // ---------------------------------------------------------
+
         private void btnCancelAppt_Click(object sender, EventArgs e)
         {
-            DataGridViewRow row = NeedSelection("Cancel Appointment");
+            DataGridViewRow row =
+                NeedSelection("Cancel Appointment");
 
             if (row == null)
                 return;
@@ -394,8 +480,19 @@ namespace ClinicSystem.UI.Pages
                 " " +
                 Convert.ToString(row.Cells["colStart"].Value);
 
-            // Get the selected appointment's actual database ID.
-            int appointmentId = GetSelectedAppointmentId(row);
+            int appointmentId =
+                GetSelectedAppointmentId(row);
+
+            if (appointmentId <= 0)
+            {
+                MessageBox.Show(
+                    "The selected appointment ID is invalid.",
+                    "Cancel Appointment",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
 
             using (frmCancelAppointment form =
                 new frmCancelAppointment(appointmentId, summary))
@@ -403,6 +500,28 @@ namespace ClinicSystem.UI.Pages
                 if (form.ShowDialog(FindForm()) == DialogResult.OK)
                     LoadAppointments();
             }
+        }
+
+        // ---------------------------------------------------------
+        // ERROR HANDLING
+        // ---------------------------------------------------------
+
+        private void ShowDatabaseError(string message)
+        {
+            MessageBox.Show(
+                message,
+                "Database Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowApplicationError(string message)
+        {
+            MessageBox.Show(
+                message,
+                "Application Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
         }
     }
 }

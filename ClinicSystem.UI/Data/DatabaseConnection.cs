@@ -8,10 +8,16 @@ namespace ClinicSystem.UI.Data
     public static class DatabaseConnection
     {
         private static readonly string connectionString =
-            ConfigurationManager.ConnectionStrings["ClinicDB"].ConnectionString;
+            ConfigurationManager.ConnectionStrings["ClinicDB"]?.ConnectionString;
 
         public static SqlConnection GetConnection()
         {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(
+                    "The ClinicDB connection string is missing from App.config.");
+            }
+
             return new SqlConnection(connectionString);
         }
 

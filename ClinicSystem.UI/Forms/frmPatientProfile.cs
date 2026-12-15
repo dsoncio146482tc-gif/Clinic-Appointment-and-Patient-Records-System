@@ -12,12 +12,10 @@ namespace ClinicSystem.UI.Forms
     {
         private readonly int patientId;
 
-        // Default constructor for Windows Forms Designer.
         public frmPatientProfile() : this(0)
         {
         }
 
-        // Constructor for an actual database patient.
         public frmPatientProfile(int id)
         {
             InitializeComponent();
@@ -38,9 +36,7 @@ namespace ClinicSystem.UI.Forms
                 "colApptStatus");
 
             if (patientId > 0)
-            {
                 LoadPatientProfile();
-            }
         }
 
         // LOAD PATIENT INFORMATION
@@ -49,7 +45,7 @@ namespace ClinicSystem.UI.Forms
             try
             {
                 using (SqlConnection connection =
-                       DatabaseConnection.GetConnection())
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
@@ -73,14 +69,14 @@ namespace ClinicSystem.UI.Forms
                         WHERE p.PatientId = @PatientId;";
 
                     using (SqlCommand command =
-                           new SqlCommand(query, connection))
+                        new SqlCommand(query, connection))
                     {
                         command.Parameters.Add(
                             "@PatientId", SqlDbType.Int).Value =
                             patientId;
 
                         using (SqlDataReader reader =
-                               command.ExecuteReader())
+                            command.ExecuteReader())
                         {
                             if (!reader.Read())
                             {
@@ -158,14 +154,21 @@ namespace ClinicSystem.UI.Forms
                     }
                 }
 
-                // Load actual appointment history from SQL Server.
                 LoadAppointmentHistory();
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Unable to load patient profile.\n\n" + ex.Message,
+                    "Unable to load the patient profile because of a database error. Please check your database connection and try again.",
                     "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while loading the patient profile.",
+                    "Application Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -179,7 +182,7 @@ namespace ClinicSystem.UI.Forms
                 dgvAppts.Rows.Clear();
 
                 using (SqlConnection connection =
-                       DatabaseConnection.GetConnection())
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
 
@@ -202,14 +205,14 @@ namespace ClinicSystem.UI.Forms
                         ORDER BY a.StartTime DESC;";
 
                     using (SqlCommand command =
-                           new SqlCommand(query, connection))
+                        new SqlCommand(query, connection))
                     {
                         command.Parameters.Add(
                             "@PatientId", SqlDbType.Int).Value =
                             patientId;
 
                         using (SqlDataReader reader =
-                               command.ExecuteReader())
+                            command.ExecuteReader())
                         {
                             while (reader.Read())
                             {
@@ -217,7 +220,8 @@ namespace ClinicSystem.UI.Forms
                                     Convert.ToDateTime(reader["StartTime"]);
 
                                 int rowIndex = dgvAppts.Rows.Add(
-                                    appointmentDate.ToString("MMM dd, yyyy hh:mm tt"),
+                                    appointmentDate.ToString(
+                                        "MMM dd, yyyy hh:mm tt"),
                                     Convert.ToString(reader["ProviderName"]),
                                     Convert.ToString(reader["TypeName"]),
                                     Convert.ToString(reader["StatusName"]));
@@ -229,11 +233,19 @@ namespace ClinicSystem.UI.Forms
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Unable to load appointment history.\n\n" + ex.Message,
+                    "Unable to load appointment history because of a database error.",
                     "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while loading appointment history.",
+                    "Application Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -319,12 +331,12 @@ namespace ClinicSystem.UI.Forms
                 return;
             }
 
-            using (SqlConnection connection =
-                   DatabaseConnection.GetConnection())
-            {
-                SqlTransaction transaction = null;
+            SqlTransaction transaction = null;
 
-                try
+            try
+            {
+                using (SqlConnection connection =
+                    DatabaseConnection.GetConnection())
                 {
                     connection.Open();
                     transaction = connection.BeginTransaction();
@@ -343,10 +355,10 @@ namespace ClinicSystem.UI.Forms
                         WHERE PatientId = @PatientId;";
 
                     using (SqlCommand command =
-                           new SqlCommand(
-                               patientQuery,
-                               connection,
-                               transaction))
+                        new SqlCommand(
+                            patientQuery,
+                            connection,
+                            transaction))
                     {
                         command.Parameters.Add(
                             "@FullName", SqlDbType.NVarChar, 100).Value =
@@ -390,7 +402,7 @@ namespace ClinicSystem.UI.Forms
 
                         if (command.ExecuteNonQuery() == 0)
                         {
-                            throw new Exception(
+                            throw new InvalidOperationException(
                                 "Patient record could not be found.");
                         }
                     }
@@ -403,10 +415,10 @@ namespace ClinicSystem.UI.Forms
                     int profileExists;
 
                     using (SqlCommand command =
-                           new SqlCommand(
-                               checkQuery,
-                               connection,
-                               transaction))
+                        new SqlCommand(
+                            checkQuery,
+                            connection,
+                            transaction))
                     {
                         command.Parameters.Add(
                             "@PatientId", SqlDbType.Int).Value =
@@ -448,10 +460,10 @@ namespace ClinicSystem.UI.Forms
                     }
 
                     using (SqlCommand command =
-                           new SqlCommand(
-                               profileQuery,
-                               connection,
-                               transaction))
+                        new SqlCommand(
+                            profileQuery,
+                            connection,
+                            transaction))
                     {
                         command.Parameters.Add(
                             "@PatientId", SqlDbType.Int).Value =
@@ -479,48 +491,67 @@ namespace ClinicSystem.UI.Forms
                     }
 
                     transaction.Commit();
-
-                    lblPatientName.Text = fullName;
-
-                    lblPatientMeta.Text =
-                        lblPatientMeta.Text.Split('|')[0].Trim() +
-                        "  |  " +
-                        (chkActive.Checked ? "Active" : "Inactive");
-
-                    MessageBox.Show(
-                        "Patient profile successfully updated!",
-                        "Save Successful",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
-
-                    LoadAppointmentHistory();
+                    transaction = null;
                 }
-                catch (Exception ex)
-                {
-                    if (transaction != null)
-                    {
-                        try
-                        {
-                            transaction.Rollback();
-                        }
-                        catch
-                        {
-                            // Preserve original error.
-                        }
-                    }
 
-                    MessageBox.Show(
-                        "Unable to save patient profile.\n\n" + ex.Message,
-                        "Database Error",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
-                }
-                finally
-                {
-                    if (transaction != null)
-                        transaction.Dispose();
-                }
+                lblPatientName.Text = fullName;
+
+                lblPatientMeta.Text =
+                    lblPatientMeta.Text.Split('|')[0].Trim() +
+                    "  |  " +
+                    (chkActive.Checked ? "Active" : "Inactive");
+
+                MessageBox.Show(
+                    "Patient profile successfully updated!",
+                    "Save Successful",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                LoadAppointmentHistory();
             }
+            catch (SqlException)
+            {
+                RollbackTransaction(transaction);
+
+                MessageBox.Show(
+                    "Unable to save the patient profile because of a database error. Please check your connection and try again.",
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (Exception)
+            {
+                RollbackTransaction(transaction);
+
+                MessageBox.Show(
+                    "An unexpected error occurred while saving the patient profile. Please try again.",
+                    "Application Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (transaction != null)
+                    transaction.Dispose();
+            }
+        }
+
+        private static void RollbackTransaction(
+            SqlTransaction transaction)
+        {
+            if (transaction == null)
+                return;
+
+            try
+            {
+                transaction.Rollback();
+            }
+            catch
+            {
+                // Do not replace the original error.
+            }
+
+            transaction.Dispose();
         }
 
         private void btnClose_Click(object sender, EventArgs e)

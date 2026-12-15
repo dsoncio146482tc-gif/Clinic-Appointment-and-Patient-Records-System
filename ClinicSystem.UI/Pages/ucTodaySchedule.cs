@@ -73,6 +73,28 @@ namespace ClinicSystem.UI.Pages
         }
 
         // ==========================================
+        // ERROR HANDLING
+        // ==========================================
+
+        private void ShowDatabaseError(string message, string title)
+        {
+            MessageBox.Show(
+                message + "\n\nPlease check the database connection and try again.",
+                title,
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        private void ShowApplicationError(string message, string title)
+        {
+            MessageBox.Show(
+                message + "\n\nAn unexpected application error occurred.",
+                title,
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        // ==========================================
         // LOAD MY SCHEDULE / TODAY'S SCHEDULE
         // ==========================================
 
@@ -107,28 +129,40 @@ namespace ClinicSystem.UI.Pages
                             ON a.TypeId = t.TypeId
                         INNER JOIN dbo.AppointmentStatuses s
                             ON a.StatusId = s.StatusId
-                        WHERE a.StatusId NOT IN (6, 7)
-                          AND
-                          (
-                              (
-                                  @IsProvider = 0
-                                  AND a.StartTime >= @Today
-                                  AND a.StartTime < @Tomorrow
-                              )
-                              OR
-                              (
-                                  @IsProvider = 1
-                                  AND a.StartTime >= @Now
-                                  AND pr.UserId = @UserId
-                                  AND pr.IsActive = 1
-                                  AND u.IsActive = 1
-                              )
-                          )
+                        WHERE a.StatusId NOT IN
+                        (
+                            @Cancelled,
+                            @NoShow
+                        )
+                        AND
+                        (
+                            (
+                                @IsProvider = 0
+                                AND a.StartTime >= @Today
+                                AND a.StartTime < @Tomorrow
+                            )
+                            OR
+                            (
+                                @IsProvider = 1
+                                AND a.StartTime >= @Now
+                                AND pr.UserId = @UserId
+                                AND pr.IsActive = 1
+                                AND u.IsActive = 1
+                            )
+                        )
                         ORDER BY a.StartTime ASC;";
 
                     using (SqlCommand command =
                         new SqlCommand(query, connection))
                     {
+                        command.Parameters.Add(
+                            "@Cancelled", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Cancelled;
+
+                        command.Parameters.Add(
+                            "@NoShow", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.NoShow;
+
                         command.Parameters.Add(
                             "@IsProvider", SqlDbType.Bit).Value =
                             _isProvider;
@@ -155,28 +189,22 @@ namespace ClinicSystem.UI.Pages
                             while (reader.Read())
                             {
                                 int appointmentId =
-                                    Convert.ToInt32(
-                                        reader["AppointmentId"]);
+                                    Convert.ToInt32(reader["AppointmentId"]);
 
                                 DateTime start =
-                                    Convert.ToDateTime(
-                                        reader["StartTime"]);
+                                    Convert.ToDateTime(reader["StartTime"]);
 
                                 string patient =
-                                    Convert.ToString(
-                                        reader["PatientName"]);
+                                    Convert.ToString(reader["PatientName"]);
 
                                 string provider =
-                                    Convert.ToString(
-                                        reader["ProviderName"]);
+                                    Convert.ToString(reader["ProviderName"]);
 
                                 string type =
-                                    Convert.ToString(
-                                        reader["TypeName"]);
+                                    Convert.ToString(reader["TypeName"]);
 
                                 string status =
-                                    Convert.ToString(
-                                        reader["StatusName"]);
+                                    Convert.ToString(reader["StatusName"]);
 
                                 string arrival = "";
 
@@ -188,8 +216,7 @@ namespace ClinicSystem.UI.Pages
                                 }
 
                                 int index = dgvSchedule.Rows.Add(
-                                    start.ToString(
-                                        "MMM dd, yyyy hh:mm tt"),
+                                    start.ToString("MMM dd, yyyy hh:mm tt"),
                                     patient,
                                     provider,
                                     type,
@@ -204,14 +231,17 @@ namespace ClinicSystem.UI.Pages
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Could not load the schedule.\n\n" +
-                    ex.Message,
-                    "Schedule Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError(
+                    "Could not load the schedule.",
+                    "Schedule Error");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "Could not load the schedule.",
+                    "Schedule Error");
             }
         }
 
@@ -239,7 +269,7 @@ namespace ClinicSystem.UI.Pages
                             ON a.PatientId = p.PatientId
                         INNER JOIN dbo.Providers pr
                             ON a.ProviderId = pr.ProviderId
-                        WHERE a.StatusId = 3
+                        WHERE a.StatusId = @CheckedIn
                           AND a.CheckInTime IS NOT NULL
                           AND a.StartTime >= @Today
                           AND a.StartTime < @Tomorrow
@@ -253,6 +283,10 @@ namespace ClinicSystem.UI.Pages
                     using (SqlCommand command =
                         new SqlCommand(query, connection))
                     {
+                        command.Parameters.Add(
+                            "@CheckedIn", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.CheckedIn;
+
                         command.Parameters.Add(
                             "@Today", SqlDbType.DateTime).Value =
                             DateTime.Today;
@@ -277,17 +311,14 @@ namespace ClinicSystem.UI.Pages
                             while (reader.Read())
                             {
                                 string patient =
-                                    Convert.ToString(
-                                        reader["PatientName"]);
+                                    Convert.ToString(reader["PatientName"]);
 
                                 DateTime checkIn =
-                                    Convert.ToDateTime(
-                                        reader["CheckInTime"]);
+                                    Convert.ToDateTime(reader["CheckInTime"]);
 
                                 int minutes = Math.Max(
                                     0,
-                                    (int)(DateTime.Now -
-                                    checkIn).TotalMinutes);
+                                    (int)(DateTime.Now - checkIn).TotalMinutes);
 
                                 dgvQueue.Rows.Add(
                                     order.ToString(),
@@ -301,14 +332,17 @@ namespace ClinicSystem.UI.Pages
                     }
                 }
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                MessageBox.Show(
-                    "Could not load the waiting queue.\n\n" +
-                    ex.Message,
-                    "Queue Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                ShowDatabaseError(
+                    "Could not load the waiting queue.",
+                    "Queue Error");
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "Could not load the waiting queue.",
+                    "Queue Error");
             }
         }
 
@@ -340,8 +374,8 @@ namespace ClinicSystem.UI.Pages
 
         private void UpdateAppointmentStatus(
             int appointmentId,
-            int newStatusId,
-            int? requiredStatusId,
+            AppointmentStatus newStatus,
+            AppointmentStatus? requiredStatus,
             bool setCheckInTime)
         {
             using (SqlConnection connection =
@@ -355,17 +389,15 @@ namespace ClinicSystem.UI.Pages
 
                 if (setCheckInTime)
                 {
-                    query +=
-                        ", CheckInTime = SYSDATETIME()";
+                    query += ", CheckInTime = SYSDATETIME()";
                 }
 
                 query += @"
                     WHERE AppointmentId = @AppointmentId";
 
-                if (requiredStatusId.HasValue)
+                if (requiredStatus.HasValue)
                 {
-                    query +=
-                        " AND StatusId = @RequiredStatus";
+                    query += " AND StatusId = @RequiredStatus";
                 }
 
                 if (_isProvider)
@@ -385,17 +417,17 @@ namespace ClinicSystem.UI.Pages
                 {
                     command.Parameters.Add(
                         "@NewStatus", SqlDbType.Int).Value =
-                        newStatusId;
+                        (int)newStatus;
 
                     command.Parameters.Add(
                         "@AppointmentId", SqlDbType.Int).Value =
                         appointmentId;
 
-                    if (requiredStatusId.HasValue)
+                    if (requiredStatus.HasValue)
                     {
                         command.Parameters.Add(
                             "@RequiredStatus", SqlDbType.Int).Value =
-                            requiredStatusId.Value;
+                            (int)requiredStatus.Value;
                     }
 
                     if (_isProvider)
@@ -442,11 +474,13 @@ namespace ClinicSystem.UI.Pages
 
             try
             {
-                int appointmentId =
-                    Convert.ToInt32(row.Tag);
+                int appointmentId = Convert.ToInt32(row.Tag);
 
                 UpdateAppointmentStatus(
-                    appointmentId, 3, 2, true);
+                    appointmentId,
+                    AppointmentStatus.CheckedIn,
+                    AppointmentStatus.Confirmed,
+                    true);
 
                 LoadSchedule();
                 LoadWaitingQueue();
@@ -457,14 +491,25 @@ namespace ClinicSystem.UI.Pages
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
-            catch (Exception ex)
+            catch (SqlException)
+            {
+                ShowDatabaseError(
+                    "Could not check in the patient.",
+                    "Check In Error");
+            }
+            catch (InvalidOperationException ex)
             {
                 MessageBox.Show(
-                    "Could not check in the patient.\n\n" +
                     ex.Message,
-                    "Check In Error",
+                    "Check In",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                    MessageBoxIcon.Warning);
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "Could not check in the patient.",
+                    "Check In Error");
             }
         }
 
@@ -490,8 +535,7 @@ namespace ClinicSystem.UI.Pages
                 return;
             }
 
-            string patientName =
-                GridHelper.Cell(row, 1);
+            string patientName = GridHelper.Cell(row, 1);
 
             if (MessageBox.Show(
                 "Mark " + patientName + " as No Show?",
@@ -504,11 +548,13 @@ namespace ClinicSystem.UI.Pages
 
             try
             {
-                int appointmentId =
-                    Convert.ToInt32(row.Tag);
+                int appointmentId = Convert.ToInt32(row.Tag);
 
                 UpdateAppointmentStatus(
-                    appointmentId, 7, 2, false);
+                    appointmentId,
+                    AppointmentStatus.NoShow,
+                    AppointmentStatus.Confirmed,
+                    false);
 
                 LoadSchedule();
                 LoadWaitingQueue();
@@ -519,14 +565,25 @@ namespace ClinicSystem.UI.Pages
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
-            catch (Exception ex)
+            catch (SqlException)
+            {
+                ShowDatabaseError(
+                    "Could not update the appointment.",
+                    "No Show Error");
+            }
+            catch (InvalidOperationException ex)
             {
                 MessageBox.Show(
-                    "Could not update the appointment.\n\n" +
                     ex.Message,
-                    "No Show Error",
+                    "No Show",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                    MessageBoxIcon.Warning);
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "Could not update the appointment.",
+                    "No Show Error");
             }
         }
 
@@ -569,11 +626,13 @@ namespace ClinicSystem.UI.Pages
 
             try
             {
-                int appointmentId =
-                    Convert.ToInt32(row.Tag);
+                int appointmentId = Convert.ToInt32(row.Tag);
 
                 UpdateAppointmentStatus(
-                    appointmentId, 4, 3, false);
+                    appointmentId,
+                    AppointmentStatus.InProgress,
+                    AppointmentStatus.CheckedIn,
+                    false);
 
                 LoadSchedule();
                 LoadWaitingQueue();
@@ -584,14 +643,25 @@ namespace ClinicSystem.UI.Pages
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
-            catch (Exception ex)
+            catch (SqlException)
+            {
+                ShowDatabaseError(
+                    "Could not start the visit.",
+                    "Start Visit Error");
+            }
+            catch (InvalidOperationException ex)
             {
                 MessageBox.Show(
-                    "Could not start the visit.\n\n" +
                     ex.Message,
-                    "Start Visit Error",
+                    "Start Visit",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                    MessageBoxIcon.Warning);
+            }
+            catch (Exception)
+            {
+                ShowApplicationError(
+                    "Could not start the visit.",
+                    "Start Visit Error");
             }
         }
     }

@@ -57,7 +57,7 @@ namespace ClinicSystem.UI.Pages
             this.cardGrid.Location = new System.Drawing.Point(0, 0);
             this.cardGrid.Name = "cardGrid";
             this.cardGrid.Padding = new System.Windows.Forms.Padding(16);
-            this.cardGrid.Size = new System.Drawing.Size(1112, 728);
+            this.cardGrid.Size = new System.Drawing.Size(1112, 629);
             this.cardGrid.TabIndex = 0;
             // 
             // dgvSchedule
@@ -81,7 +81,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvSchedule.ReadOnly = true;
             this.dgvSchedule.RowHeadersWidth = 51;
             this.dgvSchedule.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvSchedule.Size = new System.Drawing.Size(1080, 608);
+            this.dgvSchedule.Size = new System.Drawing.Size(1080, 509);
             this.dgvSchedule.TabIndex = 3;
             // 
             // colTime
@@ -138,7 +138,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlActions.Controls.Add(this.btnStartVisit);
             this.pnlActions.Controls.Add(this.btnBlockTime);
             this.pnlActions.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlActions.Location = new System.Drawing.Point(16, 660);
+            this.pnlActions.Location = new System.Drawing.Point(16, 561);
             this.pnlActions.Name = "pnlActions";
             this.pnlActions.Size = new System.Drawing.Size(1080, 52);
             this.pnlActions.TabIndex = 4;
@@ -212,7 +212,7 @@ namespace ClinicSystem.UI.Pages
             this.pnlGapV.Dock = System.Windows.Forms.DockStyle.Right;
             this.pnlGapV.Location = new System.Drawing.Point(1112, 0);
             this.pnlGapV.Name = "pnlGapV";
-            this.pnlGapV.Size = new System.Drawing.Size(16, 728);
+            this.pnlGapV.Size = new System.Drawing.Size(16, 629);
             this.pnlGapV.TabIndex = 1;
             // 
             // cardQueue
@@ -226,7 +226,7 @@ namespace ClinicSystem.UI.Pages
             this.cardQueue.Location = new System.Drawing.Point(1128, 0);
             this.cardQueue.Name = "cardQueue";
             this.cardQueue.Padding = new System.Windows.Forms.Padding(16);
-            this.cardQueue.Size = new System.Drawing.Size(300, 728);
+            this.cardQueue.Size = new System.Drawing.Size(300, 629);
             this.cardQueue.TabIndex = 2;
             // 
             // dgvQueue
@@ -247,7 +247,7 @@ namespace ClinicSystem.UI.Pages
             this.dgvQueue.ReadOnly = true;
             this.dgvQueue.RowHeadersWidth = 51;
             this.dgvQueue.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.dgvQueue.Size = new System.Drawing.Size(268, 622);
+            this.dgvQueue.Size = new System.Drawing.Size(268, 523);
             this.dgvQueue.TabIndex = 10;
             // 
             // colOrder
@@ -301,7 +301,7 @@ namespace ClinicSystem.UI.Pages
             this.Controls.Add(this.cardQueue);
             this.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.Name = "ucTodaySchedule";
-            this.Size = new System.Drawing.Size(1428, 728);
+            this.Size = new System.Drawing.Size(1428, 629);
             this.cardGrid.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.dgvSchedule)).EndInit();
             this.pnlActions.ResumeLayout(false);

@@ -1,5 +1,6 @@
 
 using System;
+using System.Data;
 using System.Data.SqlClient;
 using System.Windows.Forms;
 using ClinicSystem.UI.Theme;
@@ -12,6 +13,14 @@ namespace ClinicSystem.UI.Pages
         private readonly UserRole _role;
         private readonly int _userId;
         private int _providerId;
+
+        private enum DashboardStatusFilter
+        {
+            ActiveAppointments,
+            CheckedIn,
+            Completed,
+            CancelledOrNoShow
+        }
 
         public ucDashboard() : this(UiSession.Role)
         {
@@ -67,10 +76,28 @@ namespace ClinicSystem.UI.Pages
                 ThemeHelper.EnableStatusColors(
                     dgvSchedule, "colStatus");
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
                 MessageBox.Show(
-                    "Unable to load dashboard data:\n\n" + ex.Message,
+                    "Unable to load dashboard data because of a database error.\n\n" +
+                    "Please check your database connection and try again.",
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Dashboard Configuration",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "An unexpected error occurred while loading the dashboard.\n\n" +
+                    "Please try again. If the problem continues, contact your system administrator.",
                     "Dashboard Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
@@ -86,15 +113,16 @@ namespace ClinicSystem.UI.Pages
                   AND IsActive = 1",
                 connection))
             {
-                command.Parameters.AddWithValue(
-                    "@UserId", _userId);
+                command.Parameters.Add(
+                    "@UserId", SqlDbType.Int).Value = _userId;
 
                 object result = command.ExecuteScalar();
 
                 if (result == null || result == DBNull.Value)
                 {
-                    throw new Exception(
-                        "The logged-in provider does not have an active provider record.");
+                    throw new InvalidOperationException(
+                        "The logged-in provider does not have an active provider record.\n\n" +
+                        "Please contact the administrator.");
                 }
 
                 return Convert.ToInt32(result);
@@ -110,37 +138,27 @@ namespace ClinicSystem.UI.Pages
 
             if (_role == UserRole.Provider)
             {
-                todayAppointments = GetProviderUpcomingCount(connection);
-                waitingPatients = GetAppointmentCount(
-                    connection,
-                    "AND StatusId = 3 AND CheckInTime IS NOT NULL");
-
-                completedToday = GetAppointmentCount(
-                    connection,
-                    "AND StatusId = 5");
-
-                cancelledNoShow = GetAppointmentCount(
-                    connection,
-                    "AND StatusId IN (6, 7)");
+                todayAppointments =
+                    GetProviderUpcomingCount(connection);
             }
             else
             {
                 todayAppointments = GetAppointmentCount(
                     connection,
-                    "AND StatusId NOT IN (6, 7)");
-
-                waitingPatients = GetAppointmentCount(
-                    connection,
-                    "AND StatusId = 3 AND CheckInTime IS NOT NULL");
-
-                completedToday = GetAppointmentCount(
-                    connection,
-                    "AND StatusId = 5");
-
-                cancelledNoShow = GetAppointmentCount(
-                    connection,
-                    "AND StatusId IN (6, 7)");
+                    DashboardStatusFilter.ActiveAppointments);
             }
+
+            waitingPatients = GetAppointmentCount(
+                connection,
+                DashboardStatusFilter.CheckedIn);
+
+            completedToday = GetAppointmentCount(
+                connection,
+                DashboardStatusFilter.Completed);
+
+            cancelledNoShow = GetAppointmentCount(
+                connection,
+                DashboardStatusFilter.CancelledOrNoShow);
 
             if (_role == UserRole.Administrator)
             {
@@ -192,14 +210,16 @@ namespace ClinicSystem.UI.Pages
                   FROM dbo.Appointments
                   WHERE ProviderId = @ProviderId
                   AND StartTime >= @Now
-                  AND StatusId NOT IN (6, 7)",
+                  AND StatusId NOT IN (@Cancelled, @NoShow)",
                 connection))
             {
-                command.Parameters.AddWithValue(
-                    "@ProviderId", _providerId);
+                command.Parameters.Add(
+                    "@ProviderId", SqlDbType.Int).Value = _providerId;
 
-                command.Parameters.AddWithValue(
-                    "@Now", DateTime.Now);
+                command.Parameters.Add(
+                    "@Now", SqlDbType.DateTime).Value = DateTime.Now;
+
+                AddCancelledStatusParameters(command);
 
                 return Convert.ToInt32(command.ExecuteScalar());
             }
@@ -207,14 +227,37 @@ namespace ClinicSystem.UI.Pages
 
         private int GetAppointmentCount(
             SqlConnection connection,
-            string statusCondition)
+            DashboardStatusFilter filter)
         {
             string query = @"
                 SELECT COUNT(*)
                 FROM dbo.Appointments
                 WHERE StartTime >= @StartOfDay
-                AND StartTime < @StartOfNextDay "
-                + statusCondition;
+                AND StartTime < @StartOfNextDay";
+
+            switch (filter)
+            {
+                case DashboardStatusFilter.ActiveAppointments:
+                    query += @"
+                        AND StatusId NOT IN (@Cancelled, @NoShow)";
+                    break;
+
+                case DashboardStatusFilter.CheckedIn:
+                    query += @"
+                        AND StatusId = @CheckedIn
+                        AND CheckInTime IS NOT NULL";
+                    break;
+
+                case DashboardStatusFilter.Completed:
+                    query += @"
+                        AND StatusId = @Completed";
+                    break;
+
+                case DashboardStatusFilter.CancelledOrNoShow:
+                    query += @"
+                        AND StatusId IN (@Cancelled, @NoShow)";
+                    break;
+            }
 
             if (_role == UserRole.Provider)
             {
@@ -226,14 +269,46 @@ namespace ClinicSystem.UI.Pages
             {
                 AddDateParameters(command);
 
+                switch (filter)
+                {
+                    case DashboardStatusFilter.ActiveAppointments:
+                    case DashboardStatusFilter.CancelledOrNoShow:
+                        AddCancelledStatusParameters(command);
+                        break;
+
+                    case DashboardStatusFilter.CheckedIn:
+                        command.Parameters.Add(
+                            "@CheckedIn", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.CheckedIn;
+                        break;
+
+                    case DashboardStatusFilter.Completed:
+                        command.Parameters.Add(
+                            "@Completed", SqlDbType.Int).Value =
+                            (int)AppointmentStatus.Completed;
+                        break;
+                }
+
                 if (_role == UserRole.Provider)
                 {
-                    command.Parameters.AddWithValue(
-                        "@ProviderId", _providerId);
+                    command.Parameters.Add(
+                        "@ProviderId", SqlDbType.Int).Value =
+                        _providerId;
                 }
 
                 return Convert.ToInt32(command.ExecuteScalar());
             }
+        }
+
+        private void AddCancelledStatusParameters(SqlCommand command)
+        {
+            command.Parameters.Add(
+                "@Cancelled", SqlDbType.Int).Value =
+                (int)AppointmentStatus.Cancelled;
+
+            command.Parameters.Add(
+                "@NoShow", SqlDbType.Int).Value =
+                (int)AppointmentStatus.NoShow;
         }
 
         private int GetScalarCount(
@@ -255,8 +330,8 @@ namespace ClinicSystem.UI.Pages
                   WHERE PaymentDate = @Today",
                 connection))
             {
-                command.Parameters.AddWithValue(
-                    "@Today", DateTime.Today);
+                command.Parameters.Add(
+                    "@Today", SqlDbType.Date).Value = DateTime.Today;
 
                 return Convert.ToDecimal(command.ExecuteScalar());
             }
@@ -281,7 +356,7 @@ namespace ClinicSystem.UI.Pages
                     ON pr.UserId = u.UserId
                 INNER JOIN dbo.AppointmentStatuses s
                     ON a.StatusId = s.StatusId
-                WHERE a.StatusId NOT IN (6, 7)";
+                WHERE a.StatusId NOT IN (@Cancelled, @NoShow)";
 
             if (_role == UserRole.Provider)
             {
@@ -301,21 +376,24 @@ namespace ClinicSystem.UI.Pages
             using (SqlCommand command =
                 new SqlCommand(query, connection))
             {
+                AddCancelledStatusParameters(command);
+
                 if (_role == UserRole.Provider)
                 {
-                    command.Parameters.AddWithValue(
-                        "@ProviderId", _providerId);
+                    command.Parameters.Add(
+                        "@ProviderId", SqlDbType.Int).Value =
+                        _providerId;
 
-                    command.Parameters.AddWithValue(
-                        "@Now", DateTime.Now);
+                    command.Parameters.Add(
+                        "@Now", SqlDbType.DateTime).Value =
+                        DateTime.Now;
                 }
                 else
                 {
                     AddDateParameters(command);
                 }
 
-                using (SqlDataReader reader =
-                    command.ExecuteReader())
+                using (SqlDataReader reader = command.ExecuteReader())
                 {
                     while (reader.Read())
                     {
@@ -343,7 +421,7 @@ namespace ClinicSystem.UI.Pages
                     ON a.PatientId = p.PatientId
                 WHERE a.StartTime >= @StartOfDay
                 AND a.StartTime < @StartOfNextDay
-                AND a.StatusId = 3
+                AND a.StatusId = @CheckedIn
                 AND a.CheckInTime IS NOT NULL";
 
             if (_role == UserRole.Provider)
@@ -358,14 +436,18 @@ namespace ClinicSystem.UI.Pages
             {
                 AddDateParameters(command);
 
+                command.Parameters.Add(
+                    "@CheckedIn", SqlDbType.Int).Value =
+                    (int)AppointmentStatus.CheckedIn;
+
                 if (_role == UserRole.Provider)
                 {
-                    command.Parameters.AddWithValue(
-                        "@ProviderId", _providerId);
+                    command.Parameters.Add(
+                        "@ProviderId", SqlDbType.Int).Value =
+                        _providerId;
                 }
 
-                using (SqlDataReader reader =
-                    command.ExecuteReader())
+                using (SqlDataReader reader = command.ExecuteReader())
                 {
                     while (reader.Read())
                     {
@@ -389,11 +471,12 @@ namespace ClinicSystem.UI.Pages
         {
             DateTime today = DateTime.Today;
 
-            command.Parameters.AddWithValue(
-                "@StartOfDay", today);
+            command.Parameters.Add(
+                "@StartOfDay", SqlDbType.DateTime).Value = today;
 
-            command.Parameters.AddWithValue(
-                "@StartOfNextDay", today.AddDays(1));
+            command.Parameters.Add(
+                "@StartOfNextDay", SqlDbType.DateTime).Value =
+                today.AddDays(1);
         }
 
         private void SetCards(
